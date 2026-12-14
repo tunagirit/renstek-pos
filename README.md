@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-pos/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v1.0.0-455a64?style=for-the-badge" alt="v1.0.0">
+  <img src="https://img.shields.io/badge/version-v1.0.2-455a64?style=for-the-badge" alt="v1.0.2">
 </p>
 
 <p align="center">
@@ -41,12 +41,13 @@ The demo opens with sample tables, open checks and today's sales. Data stays in 
 |---|---|
 | 🪑 **Tables** | Live table map per outlet and area with open amount, covers, waiter, time seated and bill requests; move tables. |
 | 🛒 **Sales** | Category and search based menu grid, quantities, kitchen notes, send to kitchen, discounts, pre-bill. |
+| 🍦 **Options** | Required choices open in a centred pop-up (ice-cream flavours, coffee sugar); removable ingredients (“no onion”) per line; printed kitchen ticket. |
 | 💳 **Payment** | Cash with change, card, **charge to room**, equal split and partial payments, printable receipt. |
 | 🏨 **PMS link** | “Charge to room” lists in-house guests from Renstek PMS and posts the charge to the guest's folio and balance. |
 | 📱 **POSM link** | Tables opened and items sent from waiters' phones appear live, marked with the waiter's name. |
 | 🧾 **Checks** | Open and closed checks of the day, receipt view, reprint and void. |
 | 📈 **Reports** | Net sales, hourly sales, payment types, outlets, categories, best sellers, X and Z (end of day) reports. |
-| 📦 **Menu** | Edit products, prices, categories and VAT rates; take items off sale. |
+| 📦 **Menu** | Edit products, prices, categories, VAT rates, choices and removable ingredients; take items off sale. |
 
 ### ▶️ Live demo
 **https://tunagirit.github.io/renstek-pos/**
@@ -78,6 +79,7 @@ Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Ve
 |---|---|
 | 🪑 **Masalar** | Satış noktası ve alana göre canlı masa planı; açık tutar, kişi sayısı, garson, oturma süresi, hesap isteği; masa taşıma. |
 | 🛒 **Satış** | Kategori ve aramalı ürün ızgarası, adet, mutfak notu, mutfağa gönderme, indirim, ara hesap. |
+| 🍦 **Seçenekler** | Zorunlu çeşit seçimi ekranın ortasında açılır (dondurma aroması, kahve şekeri); satırdan malzeme çıkarma (“soğansız”); yazdırılan mutfak fişi. |
 | 💳 **Ödeme** | Para üstüyle nakit, kart, **odaya yaz**, eşit bölme ve parçalı ödeme, yazdırılabilir fiş. |
 | 🏨 **PMS bağlantısı** | “Odaya yaz”, Renstek PMS'teki konaklayan misafirleri listeler; harcamayı misafirin folyosuna ve bakiyesine işler. |
 | 📱 **POSM bağlantısı** | Garson telefonundan açılan masalar ve gönderilen ürünler garson adıyla anında görünür. |

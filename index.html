@@ -265,6 +265,32 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   .main{height:auto;min-height:0;grid-row:1}
   .topbar{flex-wrap:wrap}
 }
+/* ortadaki seçim penceresi (arka plan bulanık) */
+.popw{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px;background:color-mix(in srgb,var(--surface) 35%,transparent);backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1)}
+.popw.open{display:flex;animation:fade .15s}
+.pop{width:min(420px,100%);max-height:calc(100% - 8px);overflow:auto;background:var(--s-low);border:var(--border);border-radius:18px;padding:18px;box-shadow:0 24px 64px rgba(17,24,39,.28);animation:popin .2s var(--ease)}
+@keyframes popin{from{transform:scale(.94);opacity:0}}
+.pop .ph{display:flex;align-items:flex-start;gap:10px}
+.pop h2{margin:0;font-size:19px;font-weight:650;letter-spacing:-.015em}
+.pop .sub{font-size:13px;color:var(--on-surface-v);margin-top:2px}
+.optg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.optb{display:flex;align-items:center;gap:9px;min-height:50px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--outline-v);background:var(--surface);color:var(--on-surface);font:inherit;font-size:15px;font-weight:550;text-align:left;cursor:pointer}
+.optb:active{transform:scale(.98)}
+.optb.on{border-color:var(--primary);background:var(--primary-container);color:var(--on-primary-container)}
+.optb .box{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--outline);display:grid;place-items:center;flex:none}
+.optb.on .box{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.optb.ing .box{background:var(--success-container);border-color:transparent;color:var(--success)}
+.optb.ing.rm{border-style:dashed;border-color:var(--error);background:var(--error-container);color:var(--on-error-container)}
+.optb.ing.rm .box{background:var(--error);color:#fff}
+.pbtn{width:100%;margin-top:14px;min-height:48px}
+.pseg{display:flex;background:var(--s-high);border-radius:10px;padding:3px;gap:3px;margin-top:14px}
+.pseg button{flex:1;border:0;background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:550;padding:8px;border-radius:8px;cursor:pointer}
+.pseg button.on{background:var(--s-low);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.psum{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--s-high);font-size:13.5px}
+.pacts{display:flex;gap:8px;margin-top:14px}.pacts .btn{flex:1;min-height:46px}
+.mods{color:var(--primary)!important;font-weight:550}
+.receipt .kl{margin:7px 0}.receipt .kl b{font-size:15px}.receipt .kl .x{font-weight:700}.receipt .md{padding-left:14px;font-size:11.5px}
+.receipt .big{font-size:20px;font-weight:700}
 @media print{
   body *{visibility:hidden}
   #printArea,#printArea *{visibility:visible}
@@ -284,6 +310,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   </div>
 </div>
 <div class="scrim" id="scrim"><div class="dlg" id="dlg"></div></div>
+<div class="popw" id="popw"><div class="pop" id="pop" role="dialog" aria-modal="true"></div></div>
 <div class="snack" id="snack"></div>
 <div id="printArea" hidden></div>
 
@@ -309,6 +336,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 <symbol id="i-pct" viewBox="0 0 24 24"><path d="M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></symbol>
 <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 16V4M3 8l4-4 4 4M17 8v12M21 16l-4 4-4-4"/></symbol>
 <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></symbol>
 <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></symbol>
@@ -509,13 +537,64 @@ RenstekSync.ready.then(() => {
    tarayıcıdaki Renstek PMS verisine (konaklayan misafirin
    folyosuna) işlenir.
    ========================================================= */
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const DATA_V = '1.0.0';   // kayıtlı veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n, c = '') => `<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
+
+/* ---------- ürün seçenekleri: çeşit (zorunlu seçim) ve çıkarılabilir malzemeler ---------- */
+const PROD_OPTS = {
+  'Dondurma (3 top)': { vars: ['Çikolata', 'Vanilya', 'Çilek', 'Limon', 'Antep fıstığı', 'Karamel'], pick: 3 },
+  'Türk kahvesi': { vars: ['Sade', 'Az şekerli', 'Orta şekerli', 'Şekerli'], pick: 1 },
+  'Kola': { vars: ['Normal', 'Zero'], pick: 1 },
+  'Cheeseburger': { ing: ['Cheddar', 'Marul', 'Domates', 'Turşu', 'Soğan', 'Ketçap', 'Mayonez'] },
+  'Club sandviç': { ing: ['Tavuk', 'Bacon', 'Yumurta', 'Marul', 'Domates', 'Mayonez'] },
+  'Sezar salata': { ing: ['Tavuk', 'Kruton', 'Parmesan', 'Sezar sos'] },
+  'Izgara köfte': { ing: ['Közlenmiş biber', 'Domates', 'Soğan', 'Pilav'] },
+  'Margherita pizza': { ing: ['Mozzarella', 'Fesleğen'] },
+  'Menemen': { ing: ['Soğan', 'Biber'] }
+};
+function applyProdOpts(prods) {
+  (prods || []).forEach(p => { const o = PROD_OPTS[p.n]; if (!o) return;
+    if (o.vars && !p.vars) { p.vars = o.vars.slice(); p.pick = o.pick || 1; }
+    if (o.ing && !p.ing) p.ing = o.ing.slice(); });
+}
+const SIZ = { a: 'sız', ı: 'sız', e: 'siz', i: 'siz', o: 'suz', u: 'suz', ö: 'süz', ü: 'süz' };
+const siz = w => { const s = String(w).trim().toLocaleLowerCase('tr'), m = s.match(/[aıoueiöü](?=[^aıoueiöü]*$)/); return s + SIZ[m ? m[0] : 'e']; };
+const capTr = s => s ? s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) : s;
+const rmText = l => l.rm && l.rm.length ? capTr(l.rm.map(siz).join(', ')) : '';
+const modsText = l => [l.v && l.v.length ? l.v.join(', ') : '', rmText(l)].filter(Boolean).join(' · ');
+const plainLine = (l, p, v) => l.pid === p.id && !l.sent && !l.note && !(l.rm && l.rm.length) && (l.v || []).join('|') === (v || []).join('|');
+
+/* ortada açılan, arkası bulanık pencere */
+function pop(html) { $('#pop').innerHTML = html; $('#popw').classList.add('open'); }
+function closePop() { $('#popw').classList.remove('open'); }
+function varPopHtml(p, sel) {
+  const max = p.pick || 1;
+  return `<div class="ph"><div style="flex:1;min-width:0"><h2>${esc(p.n)}</h2><div class="sub">${max > 1 ? `En fazla ${max} çeşit seçin` : 'Bir çeşit seçin'} · ${money(p.price)}</div></div><button class="ibtn" data-a="closePop" aria-label="Kapat">${ic('x')}</button></div>
+    <div class="optg">${p.vars.map((v, i) => `<button class="optb${sel.includes(v) ? ' on' : ''}" data-a="varPick" data-i="${i}">${max > 1 ? `<span class="box">${sel.includes(v) ? ic('check', 'xs') : ''}</span>` : ''}<span>${esc(v)}</span></button>`).join('')}</div>
+    ${max > 1 ? `<button class="btn btn-filled pbtn" data-a="varAdd" ${sel.length ? '' : 'disabled'}>${sel.length ? 'Ekle · ' + esc(sel.join(', ')) : 'Çeşit seçin'}</button>` : ''}`;
+}
+function ingPopHtml(l, p, st) {
+  const all = [...new Set([...(p && p.ing ? p.ing : []), ...(l.rm || [])])];
+  const sum = st.rm.length ? capTr(st.rm.map(siz).join(', ')) : 'Tüm malzemelerle';
+  return `<div class="ph"><div style="flex:1;min-width:0"><h2>${esc(l.n)}</h2><div class="sub">Çıkarılacak malzemeye dokunun</div></div><button class="ibtn" data-a="closePop" aria-label="Kapat">${ic('x')}</button></div>
+    ${l.qty > 1 ? `<div class="pseg"><button class="${st.one ? 'on' : ''}" data-a="ingOne" data-v="1">Yalnızca 1 adedi</button><button class="${st.one ? '' : 'on'}" data-a="ingOne" data-v="0">${l.qty} adedin hepsi</button></div>` : ''}
+    <div class="optg">${all.map((x, i) => { const off = st.rm.includes(x); return `<button class="optb ing${off ? ' rm' : ''}" data-a="ingTog" data-i="${i}"><span class="box">${off ? ic('x', 'xs') : ic('check', 'xs')}</span><span>${esc(off ? capTr(siz(x)) : x)}</span></button>`; }).join('')}</div>
+    <div class="psum">Mutfağa: <b>${esc(sum)}</b></div>
+    <div class="pacts"><button class="btn btn-tonal" data-a="closePop">Vazgeç</button><button class="btn btn-filled" data-a="ingSave">Kaydet</button></div>`;
+}
+/* satıra malzeme değişikliği uygula; 'one' ise bir adedi ayrı satıra böl */
+function applyIng(lines, i, rm, one) {
+  const l = lines[i]; if (!l) return;
+  const same = (l.rm || []).slice().sort().join('|') === rm.slice().sort().join('|');
+  if (same) return;
+  if (one && l.qty > 1) { l.qty--; const n = { ...l, qty: 1 }; if (rm.length) n.rm = rm.slice(); else delete n.rm; lines.splice(i + 1, 0, n); }
+  else if (rm.length) l.rm = rm.slice(); else delete l.rm;
+}
 const money = v => '₺' + (Math.round(v * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const money2 = v => '₺' + v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const r2 = v => Math.round(v * 100) / 100;
@@ -559,7 +638,7 @@ function seed() {
   let x = 20261214; const R = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
   const pick = a => a[Math.floor(R() * a.length)];
   const s = { v: DATA_V, seq: 1001, outlet: 'rest', staff: STAFF[0], theme: 'light', service: 0, cats: CATS.map(c => ({ ...c })), tables: [], open: {}, checks: [], shift: Date.now() - 9 * 36e5 };
-  s.prods = PRODS.map((p, i) => ({ id: 'p' + (i + 1), cat: p[0], n: p[1], price: p[2], on: true }));
+  s.prods = PRODS.map((p, i) => ({ id: 'p' + (i + 1), cat: p[0], n: p[1], price: p[2], on: true })); applyProdOpts(s.prods); s.optsV = 1;
   OUTLETS.forEach(o => o.areas.forEach(([an, pre, cnt, seats]) => { for (let i = 1; i <= cnt; i++) s.tables.push({ id: o.id + '-' + pre + i, outlet: o.id, area: an, n: pre + i, seats }); }));
   const prodsFor = o => s.prods.filter(p => o === 'rest' ? !['kok'].includes(p.cat) : o === 'lobby' ? ['sic', 'sog', 'kok', 'alk', 'tat'].includes(p.cat) : o === 'pool' ? ['sog', 'kok', 'alk', 'bas', 'ana', 'tat'].includes(p.cat) : true);
   const mkLines = (o, n, sent = true) => { const out = []; for (let i = 0; i < n; i++) { const p = pick(prodsFor(o)); const ex = out.find(l => l.pid === p.id); if (ex) ex.qty++; else out.push({ pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1 + (R() < .25 ? 1 : 0), note: '', sent }); } return out; };
@@ -585,6 +664,7 @@ function seed() {
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
 if (!S || S.v !== DATA_V) S = seed();
+if (!S.optsV) { applyProdOpts(S.prods); S.optsV = 1; save(); }   // v1.0.2: hazır çeşit / malzeme seçenekleri
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const UI = { page: 'satis', cat: 'all', q: '', cur: null, selLine: null, tArea: 'all', rep: 'today', ordQ: '', prodQ: '', prodCat: 'all' };
 
@@ -673,6 +753,12 @@ function ensureCheck() {
   let ck = cur(); if (ck) return ck;
   return newCheck();
 }
+function addLine(p, v) {
+  const ck = ensureCheck(), ex = ck.lines.find(l => plainLine(l, p, v));
+  if (ex) { ex.qty++; UI.selLine = ck.lines.indexOf(ex); }
+  else { const l = { pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1, note: '', sent: false }; if (v && v.length) l.v = v; ck.lines.push(l); UI.selLine = ck.lines.length - 1; UI.scrollEnd = true; }
+  ck.bill = false; save(); render();
+}
 function keyOf(ck) { return Object.keys(S.open).find(k => S.open[k] === ck); }
 
 /* ---------- görünümler ---------- */
@@ -710,9 +796,9 @@ function ticketHtml(ck) {
       <div class="meta">${ck.id} · ${esc(ck.staff)} · ${ck.covers} kişi · ${hm(ck.opened)} (${dur(ck.opened)})${ck.guest ? ' · ' + esc(ck.guest) : ''}</div></div>
     <div class="t-lines">${ck.lines.length ? ck.lines.map((l, i) => `<div class="line${UI.selLine === i ? ' on' : ''}" data-a="selLine" data-i="${i}">
         <div class="n"><em class="num">${l.qty}×</em>${esc(l.n)}</div><div class="a num">${money(l.price * l.qty)}</div>
-        <div class="s"><span class="dot${l.sent ? ' ok' : ''}"></span>${l.sent ? 'Mutfağa gitti' : 'Gönderilmedi'}${l.by ? ' · ' + ic('phone', 'xs') + ' ' + esc(l.by.split(' ')[0]) : ''}${l.note ? ' · <i>' + esc(l.note) + '</i>' : ''}</div>
+        <div class="s"><span class="dot${l.sent ? ' ok' : ''}"></span>${l.sent ? 'Mutfağa gitti' : 'Gönderilmedi'}${l.by ? ' · ' + ic('phone', 'xs') + ' ' + esc(l.by.split(' ')[0]) : ''}${modsText(l) ? ' · <span class="mods">' + esc(modsText(l)) + '</span>' : ''}${l.note ? ' · <i>' + esc(l.note) + '</i>' : ''}</div>
         ${UI.selLine === i ? `<div class="ctl"><div class="qty"><button data-a="qty" data-i="${i}" data-d="-1">−</button><span class="num">${l.qty}</span><button data-a="qty" data-i="${i}" data-d="1">+</button></div>
-          <button class="btn btn-tonal btn-sm" data-a="note" data-i="${i}">${ic('note', 'xs')} Not</button><span class="spacer"></span>
+          <button class="btn btn-tonal btn-sm" data-a="note" data-i="${i}">${ic('note', 'xs')} Not</button>${!l.sent && prod(l.pid) && prod(l.pid).ing && prod(l.pid).ing.length ? `<button class="btn btn-tonal btn-sm" data-a="ingPop" data-i="${i}">${ic('layers', 'xs')} Malzeme</button>` : ''}<span class="spacer"></span>
           <button class="btn btn-err btn-sm" data-a="delLine" data-i="${i}">${ic('trash', 'xs')} Sil</button></div>` : ''}</div>`).join('') : '<div class="empty" style="margin:10px 8px">Ürün eklemek için soldan dokunun</div>'}</div>
     <div class="t-sum">
       <div class="l"><span>Ara toplam</span><span class="num">${money2(t.gross)}</span></div>
@@ -776,10 +862,11 @@ VIEWS.urunler = () => {
       <div class="row"><label class="search" style="width:240px">${ic('search', 's')}<input id="prq" placeholder="Ürün ara…" value="${esc(UI.prodQ)}" autocomplete="off"></label>
       <div class="tf" style="padding:7px 10px;width:170px"><select data-in="prodCat"><option value="all">Tüm kategoriler</option>${S.cats.map(c => `<option value="${c.id}" ${UI.prodCat === c.id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></div>
       <button class="btn btn-filled" data-a="newProd">${ic('plus', 's')} Ürün ekle</button></div></div>
-      <div class="tbl-wrap" style="max-height:calc(100vh - 220px)"><table class="tbl"><tr><th>Ürün</th><th>Kategori</th><th class="r" style="width:130px">Fiyat (₺)</th><th style="width:90px">Satışta</th><th style="width:40px"></th></tr>
+      <div class="tbl-wrap" style="max-height:calc(100vh - 220px)"><table class="tbl"><tr><th>Ürün</th><th>Kategori</th><th class="r" style="width:130px">Fiyat (₺)</th><th style="width:150px">Seçenekler</th><th style="width:90px">Satışta</th><th style="width:40px"></th></tr>
       ${list.map(p => `<tr><td><input class="cell" data-pf="n" data-id="${p.id}" value="${esc(p.n)}"></td>
         <td><select class="cell" data-pf="cat" data-id="${p.id}">${S.cats.map(c => `<option value="${c.id}" ${p.cat === c.id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></td>
         <td class="r"><input class="cell num" style="text-align:right" type="number" min="0" step="5" data-pf="price" data-id="${p.id}" value="${p.price}"></td>
+        <td><button class="btn btn-text btn-sm" data-a="prodOpts" data-id="${p.id}" title="Çeşit ve malzeme seçenekleri">${[p.vars && p.vars.length ? p.vars.length + ' çeşit' : '', p.ing && p.ing.length ? p.ing.length + ' malzeme' : ''].filter(Boolean).join(' · ') || '+ Ekle'}</button></td>
         <td><button class="switch${p.on ? ' on' : ''}" data-a="togProd" data-id="${p.id}" aria-label="Satışta"></button></td>
         <td><button class="ibtn" data-a="delProd" data-id="${p.id}" title="Sil">${ic('trash', 's')}</button></td></tr>`).join('')}</table></div></div>
     <div class="card"><h3>Kategoriler ve KDV</h3>
@@ -828,6 +915,7 @@ VIEWS.ayarlar = () => {
       <div class="between" style="padding:8px 0"><div><b style="font-weight:550">Koyu tema</b><div class="muted" style="font-size:12.5px">Gece vardiyası için</div></div><button class="switch${S.theme === 'dark' ? ' on' : ''}" data-a="theme"></button></div>
       <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Servis ücreti</b><div class="muted" style="font-size:12.5px">Adisyon toplamına eklenir</div></div>
         <div class="tf" style="padding:6px 10px;width:90px"><input type="number" min="0" max="25" data-in="service" value="${S.service}"></div></div>
+      <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Mutfak fişi yazdır</b><div class="muted" style="font-size:12.5px">Mutfağa gönderirken çeşit, çıkarılan malzeme ve notlarla fiş basılır</div></div><button class="switch${S.kprint !== false ? ' on' : ''}" data-a="kprint" aria-label="Mutfak fişi"></button></div>
       <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Garsonlar</b><div class="muted" style="font-size:12.5px">${STAFF.join(', ')}</div></div></div></div>
     <div class="card"><h3>${ic('hotel', 's')} Renstek PMS bağlantısı</h3>
       <div class="row" style="margin-bottom:10px">${ih.live ? '<span class="tag t-ok">Bağlı</span>' : '<span class="tag t-amb">PMS verisi yok</span>'}<span class="muted" style="font-size:12.5px">${ih.live ? ih.list.length + ' konaklayan misafir' : 'Demo misafirler kullanılıyor'}</span></div>
@@ -877,12 +965,19 @@ function receiptHtml(c) {
   return `<div class="receipt"><div class="c"><b>RENSTEK GRAND RESORT</b><br>${outlet(c.outlet).n}</div><hr>
     <div class="r2"><span>Adisyon</span><span>${c.id}</span></div><div class="r2"><span>${ckTitle(c)}</span><span>${c.covers || 1} kişi</span></div>
     <div class="r2"><span>${new Date(c.closed || Date.now()).toLocaleDateString('tr-TR')} ${hm(c.closed || Date.now())}</span><span>${esc(c.staff)}</span></div><hr>
-    ${c.lines.map(l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>`).join('')}<hr>
+    ${c.lines.map(l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>${modsText(l) ? `<div class="md">${esc(modsText(l))}</div>` : ''}`).join('')}<hr>
     <div class="r2"><span>Ara toplam</span><span>${money2(t.gross)}</span></div>
     ${t.disc ? `<div class="r2"><span>İndirim</span><span>-${money2(t.disc)}</span></div>` : ''}${t.svc ? `<div class="r2"><span>Servis</span><span>${money2(t.svc)}</span></div>` : ''}
     <div class="r2"><b>TOPLAM</b><b>${money2(t.total)}</b></div><div class="r2"><span>KDV dahil</span><span>${money2(t.vat)}</span></div><hr>
     ${(c.pays || []).map(p => `<div class="r2"><span>${PM[p.m]}${p.room ? ' · Oda ' + p.room : ''}</span><span>${money2(p.amt)}</span></div>`).join('')}
     ${c.void ? '<hr><div class="c"><b>*** İPTAL EDİLDİ ***</b></div>' : ''}<hr><div class="c">Teşekkür ederiz</div></div>`;
+}
+/* mutfak / bar fişi: çeşit, çıkarılan malzeme ve not büyük yazılır */
+function kitchenHtml(ck, lines, head = 'MUTFAK') {
+  return `<div class="receipt"><div class="c"><b>${head}</b></div><div class="c big">${esc(ckTitle(ck))}</div>
+    <div class="r2"><span>${ck.id} · ${outlet(ck.outlet).n}</span><span>${hm(Date.now())}</span></div><div class="r2"><span>${esc(ck.staff)}</span><span>${ck.covers || 1} kişi</span></div><hr>
+    ${lines.map(l => `<div class="kl"><b>${l.qty} × ${esc(l.n)}</b>${l.v && l.v.length ? `<div>» ${esc(l.v.join(', '))}</div>` : ''}${l.rm && l.rm.length ? `<div class="x">✕ ${esc(rmText(l).toLocaleUpperCase('tr'))}</div>` : ''}${l.note ? `<div>Not: ${esc(l.note)}</div>` : ''}</div>`).join('')}<hr>
+    <div class="c">${lines.reduce((a, l) => a + l.qty, 0)} ürün</div></div>`;
 }
 function printReceipt(html) { const p = $('#printArea'); p.innerHTML = html; p.hidden = false; window.print(); p.hidden = true; }
 
@@ -896,14 +991,41 @@ const A = {
   setStaff: t => { S.staff = t.dataset.s; save(); closeDlg(); render(); toast(S.staff + ' olarak devam ediliyor'); },
   close: () => closeDlg(),
   cat: t => { UI.cat = t.dataset.c; render(); },
-  add: t => { const p = prod(t.dataset.id); if (!p || !p.on) return; const ck = ensureCheck(); const ex = ck.lines.find(l => l.pid === p.id && !l.sent && !l.note);
-    if (ex) { ex.qty++; UI.selLine = ck.lines.indexOf(ex); } else { ck.lines.push({ pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1, note: '', sent: false }); UI.selLine = ck.lines.length - 1; UI.scrollEnd = true; }
-    ck.bill = false; save(); render(); },
+  add: t => { const p = prod(t.dataset.id); if (!p || !p.on) return;
+    if (p.vars && p.vars.length) { UI.vp = { pid: p.id, sel: [] }; pop(varPopHtml(p, [])); return; }   // çeşit seçimi zorunlu
+    addLine(p, null); },
+  closePop: () => closePop(),
+  varPick: t => { const p = prod(UI.vp.pid), v = p.vars[+t.dataset.i], max = p.pick || 1;
+    if (max === 1) { closePop(); addLine(p, [v]); return; }
+    const s = UI.vp.sel, k = s.indexOf(v); if (k >= 0) s.splice(k, 1); else if (s.length < max) s.push(v); else { toast(`En fazla ${max} çeşit seçilebilir`); return; }
+    UI.vp.sel = p.vars.filter(x => s.includes(x)); pop(varPopHtml(p, UI.vp.sel)); },
+  varAdd: () => { const p = prod(UI.vp.pid); if (!UI.vp.sel.length) return; closePop(); addLine(p, UI.vp.sel.slice()); },
+  ingPop: t => { const i = +t.dataset.i, l = cur().lines[i]; UI.ip = { i, rm: (l.rm || []).slice(), one: l.qty > 1 }; pop(ingPopHtml(l, prod(l.pid), UI.ip)); },
+  ingTog: t => { const l = cur().lines[UI.ip.i], p = prod(l.pid), all = [...new Set([...(p && p.ing ? p.ing : []), ...(l.rm || [])])], x = all[+t.dataset.i];
+    const k = UI.ip.rm.indexOf(x); if (k >= 0) UI.ip.rm.splice(k, 1); else UI.ip.rm.push(x); UI.ip.rm = all.filter(y => UI.ip.rm.includes(y)); pop(ingPopHtml(l, p, UI.ip)); },
+  ingOne: t => { UI.ip.one = t.dataset.v === '1'; const l = cur().lines[UI.ip.i]; pop(ingPopHtml(l, prod(l.pid), UI.ip)); },
+  ingSave: () => { const ck = cur(), l = ck.lines[UI.ip.i], split = UI.ip.one && l.qty > 1; applyIng(ck.lines, UI.ip.i, UI.ip.rm, UI.ip.one);
+    if (split && ck.lines[UI.ip.i + 1] && ck.lines[UI.ip.i + 1] !== l) UI.selLine = UI.ip.i + 1; closePop(); save(); render(); },
+  kprint: () => { S.kprint = S.kprint === false; save(); render(); },
+  kReprint: () => { const ck = cur(), ls = ck.lines.filter(l => l.sent); closeDlg(); if (ls.length) printReceipt(kitchenHtml(ck, ls, 'MUTFAK · TEKRAR')); },
+  prodOpts: t => { const p = prod(t.dataset.id);
+    openDlg(`<div class="dh"><div style="flex:1"><h2>${esc(p.n)}</h2><div class="muted" style="font-size:12.5px">Çeşit ve malzeme seçenekleri</div></div><button class="ibtn" data-a="close">${ic('x')}</button></div>
+      <div class="sec"><div class="st">Çeşitler</div><p class="muted" style="font-size:12.5px;margin:0 0 8px">Her satıra bir çeşit. Doluysa ürüne dokunulduğunda ekranın ortasında çeşit seçimi açılır ve seçim zorunlu olur (ör. dondurma aromaları, kahve şekeri).</p>
+        <div class="tf" style="padding-top:8px"><textarea id="poVars" rows="4" placeholder="Çikolata&#10;Vanilya&#10;Çilek">${esc((p.vars || []).join('\n'))}</textarea></div>
+        <div class="row" style="margin-top:10px;align-items:center;gap:10px"><span style="font-size:13.5px">En fazla kaç çeşit seçilebilir</span><div class="tf" style="padding:6px 10px;width:80px"><input type="number" id="poPick" min="1" max="10" value="${p.pick || 1}"></div></div></div>
+      <div class="sec"><div class="st">Çıkarılabilir malzemeler</div><p class="muted" style="font-size:12.5px;margin:0 0 8px">Her satıra bir malzeme. Ürün yine tek dokunuşla eklenir; istenirse adisyondaki satırdan <b>Malzeme</b> ile çıkarılır ve mutfak fişine “soğansız” gibi yazılır.</p>
+        <div class="tf" style="padding-top:8px"><textarea id="poIng" rows="5" placeholder="Marul&#10;Domates&#10;Soğan">${esc((p.ing || []).join('\n'))}</textarea></div></div>
+      <div class="dfoot"><button class="btn btn-tonal" data-a="close">Vazgeç</button><button class="btn btn-filled" data-a="saveProdOpts" data-id="${p.id}">Kaydet</button></div>`); },
+  saveProdOpts: t => { const p = prod(t.dataset.id), list = id => [...new Set($(id).value.split(/[\n,]/).map(x => x.trim()).filter(Boolean))].slice(0, 30);
+    const vars = list('#poVars'), ing = list('#poIng');
+    if (vars.length) { p.vars = vars; p.pick = Math.max(1, Math.min(vars.length, +$('#poPick').value || 1)); } else { delete p.vars; delete p.pick; }
+    if (ing.length) p.ing = ing; else delete p.ing;
+    save(); closeDlg(); render(); toast('Seçenekler kaydedildi'); },
   selLine: (t, e) => { if (e.target.closest('button')) return; const i = +t.dataset.i; UI.selLine = UI.selLine === i ? null : i; render(); },
   qty: t => { const ck = cur(), l = ck.lines[+t.dataset.i]; l.qty += +t.dataset.d; if (l.qty < 1) { if (l.sent && !confirm('Bu ürün mutfağa gönderildi. Yine de silinsin mi?')) { l.qty = 1; return; } ck.lines.splice(+t.dataset.i, 1); UI.selLine = null; } save(); render(); },
   delLine: t => { const ck = cur(), l = ck.lines[+t.dataset.i]; if (l.sent && !confirm('Bu ürün mutfağa gönderildi. İptal edilsin mi?')) return; ck.lines.splice(+t.dataset.i, 1); UI.selLine = null; save(); render(); },
   note: t => { const ck = cur(), l = ck.lines[+t.dataset.i]; const v = prompt('Mutfak notu (ör. az pişmiş, soğansız)', l.note || ''); if (v === null) return; l.note = v.trim(); save(); render(); },
-  send: () => { const ck = cur(), n = ck.lines.filter(l => !l.sent); n.forEach(l => l.sent = true); save(); render(); toast(`${n.reduce((a, l) => a + l.qty, 0)} ürün mutfağa / bara gönderildi`); },
+  send: () => { const ck = cur(), n = ck.lines.filter(l => !l.sent); n.forEach(l => l.sent = true); save(); render(); toast(`${n.reduce((a, l) => a + l.qty, 0)} ürün mutfağa / bara gönderildi`); if (n.length && S.kprint !== false) printReceipt(kitchenHtml(ck, n)); },
   park: () => { const ck = cur(); if (ck && !ck.lines.length) { delete S.open[keyOf(ck)]; save(); } UI.cur = null; UI.selLine = null; render(); },
   disc: () => { const ck = cur(); openDlg(`<div class="dh"><h2 style="flex:1">İndirim</h2><button class="ibtn" data-a="close">${ic('x')}</button></div>
     <div class="row">${[5, 10, 15, 20, 25, 50].map(v => `<button class="btn btn-tonal" data-a="setDisc" data-t="pct" data-v="${v}">%${v}</button>`).join('')}</div>
@@ -918,6 +1040,7 @@ const A = {
       <div class="sec"><div class="st">İşlemler</div><div class="row">
         <button class="btn btn-tonal" data-a="billReq">${ic('bell', 's')} ${ck.bill ? 'Hesap isteğini kaldır' : 'Hesap istendi'}</button>
         <button class="btn btn-tonal" data-a="preBill" ${ck.lines.length ? '' : 'disabled'}>${ic('print', 's')} Ara hesap yazdır</button>
+        <button class="btn btn-tonal" data-a="kReprint" ${ck.lines.some(l => l.sent) ? '' : 'disabled'}>${ic('chef', 's')} Mutfak fişini yazdır</button>
         <button class="btn btn-err" data-a="voidCk">${ic('trash', 's')} Adisyonu iptal et</button></div></div>`); },
   covers: t => { cur().covers = +t.dataset.n; save(); closeDlg(); render(); },
   moveTbl: t => { const ck = cur(), k = keyOf(ck); delete S.open[k]; ck.table = t.dataset.t; S.open[ck.table] = ck; UI.cur = ck.table; save(); closeDlg(); render(); toast('Masa ' + table(ck.table).n + ' masasına taşındı'); },
@@ -987,6 +1110,7 @@ function repDlg(z) {
 
 /* ---------- olaylar ---------- */
 document.addEventListener('click', e => {
+  if (e.target === $('#popw')) { closePop(); return; }
   const t = e.target.closest('[data-a]'); if (!t) { if (e.target === $('#scrim')) closeDlg(); return; }
   const f = A[t.dataset.a]; if (!f) return; if (t.tagName === 'A') e.preventDefault(); f(t, e);
 });

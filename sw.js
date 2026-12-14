@@ -1,7 +1,7 @@
-/* renstek-pos service worker — v1.0.1
+/* renstek-pos service worker — v1.0.2
    Sayfa her açılışta önce ağdan alınır (güncellemeler hemen gelir); bağlantı yoksa önbellekteki sürüm açılır.
    /api/ istekleri (Renstek Server eşitlemesi) asla önbelleğe alınmaz. */
-const CACHE = 'renstek-pos-1.0.1';
+const CACHE = 'renstek-pos-1.0.2';
 const CORE = ['./', 'pwa.js', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png'];
 
 self.addEventListener('install', e => {

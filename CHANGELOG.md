@@ -1,6 +1,16 @@
 # Değişiklik Günlüğü
 
-## [1.0.1] – 2026-12-14
+## [1.0.2] – 2026-12-14
+
+### Eklenenler
+- **Çeşit seçimi:** çeşidi seçilmesi gereken ürünlerde (ör. dondurma aroması, Türk kahvesi şekeri) ürüne dokununca ekranın ortasında, arkası bulanık bir seçim penceresi açılır; seçim zorunludur, birden fazla çeşit seçilebilen ürünlerde üst sınır vardır
+- **Malzeme çıkarma:** hamburger gibi ürünler yine tek dokunuşla eklenir; adisyondaki satırda **Malzeme** düğmesiyle malzemeler görünür, dokunulan malzeme çıkarılır (“Soğansız, turşusuz”). Birden fazla adet varsa yalnızca birine ya da hepsine uygulanabilir
+- **Mutfak fişi:** mutfağa gönderirken çeşit, çıkarılan malzeme ve notlarla fiş yazdırılır (Ayarlar'dan kapatılabilir); adisyon menüsünden tekrar yazdırılabilir
+- **Menü:** her ürün için çeşitler, en fazla seçilecek çeşit sayısı ve çıkarılabilir malzemeler düzenlenebilir
+- Müşteri fişinde ve ara hesapta çeşit ve çıkarılan malzemeler görünür
+- Hazır örnekler: dondurma, Türk kahvesi, kola (çeşit); cheeseburger, club sandviç, Sezar salata, ızgara köfte, pizza, menemen (malzeme). Mevcut menülere ilk açılışta eklenir, kayıtlı adisyonlar korunur
+
+ – 2026-12-14
 
 ### Eklenenler
 - **Uygulama olarak yükleme (PWA):** Kasa bilgisayarına veya tablete Chrome / Edge üzerinden uygulama olarak yüklenir (üst çubukta **Yükle** düğmesi); kendi penceresinde, tam ekran açılır
