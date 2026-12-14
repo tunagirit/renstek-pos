@@ -60,7 +60,7 @@ The demo opens with sample tables, open checks and today's sales. Data stays in 
 Open it in **Chrome or Edge** and click the install icon in the address bar (or **Yükle** at the top): Renstek POS opens in its own window, like a desktop app.
 
 ### 🖥️ Local server
-Install **[Renstek Server](https://github.com/tunagirit/renstek-server)** on a Raspberry Pi and open the app from it: data is stored on the server and every device on the same Wi-Fi sees changes instantly.
+Install **[Renstek Server](https://github.com/tunagirit/renstek-server)** on a small in-house server (mini PC, Raspberry Pi, Linux or Windows) and open the app from it: data is stored on the server and every device on the same Wi-Fi sees changes instantly.
 
 ---
 
@@ -95,7 +95,7 @@ Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Ve
 **Chrome ya da Edge** ile açın, adres çubuğundaki yükle simgesine (veya üstteki **Yükle** düğmesine) tıklayın: Renstek POS masaüstü uygulaması gibi kendi penceresinde açılır.
 
 ### 🖥️ Yerel sunucu
-**[Renstek Server](https://github.com/tunagirit/renstek-server)**'ı bir Raspberry Pi'ye kurup uygulamayı oradan açın: veriler sunucuda saklanır, aynı Wi-Fi ağındaki tüm cihazlar değişiklikleri anında görür.
+**[Renstek Server](https://github.com/tunagirit/renstek-server)**'ı işletmedeki küçük bir sunucuya (mini PC, Raspberry Pi; Linux veya Windows) kurup uygulamayı oradan açın: veriler sunucuda saklanır, aynı Wi-Fi ağındaki tüm cihazlar değişiklikleri anında görür.
 
 ### ▶️ Canlı demo
 **https://tunagirit.github.io/renstek-pos/**
