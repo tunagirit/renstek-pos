@@ -295,6 +295,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   body *{visibility:hidden}
   #printArea,#printArea *{visibility:visible}
   #printArea{position:fixed;left:0;top:0;width:80mm}
+  #printArea .pbreak{break-after:page;page-break-after:always;height:0}
 }
 
 .wm{font-family:"Space Grotesk","Inter",system-ui,sans-serif;font-weight:600;letter-spacing:-.025em;text-transform:lowercase}
@@ -537,7 +538,7 @@ RenstekSync.ready.then(() => {
    tarayıcıdaki Renstek PMS verisine (konaklayan misafirin
    folyosuna) işlenir.
    ========================================================= */
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const DATA_V = '1.0.0';   // kayıtlı veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -665,6 +666,11 @@ let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
 if (!S || S.v !== DATA_V) S = seed();
 if (!S.optsV) { applyProdOpts(S.prods); S.optsV = 1; save(); }   // v1.0.2: hazır çeşit / malzeme seçenekleri
+if (!S.kpV) { Object.values(S.open).forEach(c => c.lines.forEach(l => { if (l.sent) l.kp = true; })); S.kpV = 1; save(); }   // v1.0.3: eski siparişler yeniden basılmasın
+/* mutfak yazıcısı bu cihaz mı? — cihaza özel ayar, sunucuyla eşitlenmez */
+const KP_KEY = 'renstek-pos-kprint';
+if (localStorage.getItem(KP_KEY) === null) localStorage.setItem(KP_KEY, S.kprint === false ? '0' : '1');
+const kpOn = () => localStorage.getItem(KP_KEY) !== '0';
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const UI = { page: 'satis', cat: 'all', q: '', cur: null, selLine: null, tArea: 'all', rep: 'today', ordQ: '', prodQ: '', prodCat: 'all' };
 
@@ -719,7 +725,7 @@ function renderTop() {
     <span class="muted" style="font-size:12.5px">${openCount} açık adisyon</span>
     <span class="spacer"></span>
     <span class="clock num" id="clock"></span><div class="vsep"></div>
-    <button class="btn btn-tonal btn-sm pwa-btn" data-pwa title="Renstek POS'u bu cihaza uygulama olarak yükle">${ic('install', 's')} Yükle</button>
+    <button class="btn btn-tonal btn-sm pwa-btn" data-pwa-install title="Renstek POS'u bu cihaza uygulama olarak yükle">${ic('install', 's')} Yükle</button>
     <button class="btn btn-tonal btn-sm" data-a="staff">${ic('user', 's')} ${esc(S.staff)}</button>
     <button class="ibtn bd" data-a="theme" title="Temayı değiştir">${ic(S.theme === 'dark' ? 'sun' : 'moon', 's')}</button>`;
   tick();
@@ -915,7 +921,7 @@ VIEWS.ayarlar = () => {
       <div class="between" style="padding:8px 0"><div><b style="font-weight:550">Koyu tema</b><div class="muted" style="font-size:12.5px">Gece vardiyası için</div></div><button class="switch${S.theme === 'dark' ? ' on' : ''}" data-a="theme"></button></div>
       <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Servis ücreti</b><div class="muted" style="font-size:12.5px">Adisyon toplamına eklenir</div></div>
         <div class="tf" style="padding:6px 10px;width:90px"><input type="number" min="0" max="25" data-in="service" value="${S.service}"></div></div>
-      <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Mutfak fişi yazdır</b><div class="muted" style="font-size:12.5px">Mutfağa gönderirken çeşit, çıkarılan malzeme ve notlarla fiş basılır</div></div><button class="switch${S.kprint !== false ? ' on' : ''}" data-a="kprint" aria-label="Mutfak fişi"></button></div>
+      <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Mutfak fişi bu cihazdan basılsın</b><div class="muted" style="font-size:12.5px">Kasadan ve garson telefonundan (POSM) gönderilen siparişler çeşit, çıkarılan malzeme ve notlarla bu cihazın yazıcısından basılır. Yazıcıya bağlı tek bir kasada açık tutun.</div></div><button class="switch${kpOn() ? ' on' : ''}" data-a="kprint" aria-label="Mutfak fişi"></button></div>
       <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Garsonlar</b><div class="muted" style="font-size:12.5px">${STAFF.join(', ')}</div></div></div></div>
     <div class="card"><h3>${ic('hotel', 's')} Renstek PMS bağlantısı</h3>
       <div class="row" style="margin-bottom:10px">${ih.live ? '<span class="tag t-ok">Bağlı</span>' : '<span class="tag t-amb">PMS verisi yok</span>'}<span class="muted" style="font-size:12.5px">${ih.live ? ih.list.length + ' konaklayan misafir' : 'Demo misafirler kullanılıyor'}</span></div>
@@ -980,6 +986,17 @@ function kitchenHtml(ck, lines, head = 'MUTFAK') {
     <div class="c">${lines.reduce((a, l) => a + l.qty, 0)} ürün</div></div>`;
 }
 function printReceipt(html) { const p = $('#printArea'); p.innerHTML = html; p.hidden = false; window.print(); p.hidden = true; }
+/* mutfak istasyonu: gönderilmiş ama fişi basılmamış satırları (garson telefonundan gelenler dahil) tek seferde basar */
+let kpTimer = 0;
+function kitchenPrint() {
+  clearTimeout(kpTimer);
+  if (!kpOn()) return;
+  const jobs = Object.values(S.open).map(c => [c, c.lines.filter(l => l.sent && !l.kp)]).filter(j => j[1].length);
+  if (!jobs.length) return;
+  jobs.forEach(j => j[1].forEach(l => l.kp = true)); save(); render();
+  printReceipt(jobs.map(([c, ls]) => kitchenHtml(c, ls)).join('<div class="pbreak"></div>'));
+}
+const kitchenQueue = () => { clearTimeout(kpTimer); kpTimer = setTimeout(kitchenPrint, 400); };
 
 /* ---------- işlemler ---------- */
 const A = {
@@ -1006,7 +1023,11 @@ const A = {
   ingOne: t => { UI.ip.one = t.dataset.v === '1'; const l = cur().lines[UI.ip.i]; pop(ingPopHtml(l, prod(l.pid), UI.ip)); },
   ingSave: () => { const ck = cur(), l = ck.lines[UI.ip.i], split = UI.ip.one && l.qty > 1; applyIng(ck.lines, UI.ip.i, UI.ip.rm, UI.ip.one);
     if (split && ck.lines[UI.ip.i + 1] && ck.lines[UI.ip.i + 1] !== l) UI.selLine = UI.ip.i + 1; closePop(); save(); render(); },
-  kprint: () => { S.kprint = S.kprint === false; save(); render(); },
+  kprint: () => {   // açılırken birikmiş eski siparişler basılmaz, yalnızca bundan sonrakiler
+    const on = !kpOn(); localStorage.setItem(KP_KEY, on ? '1' : '0');
+    if (on) { Object.values(S.open).forEach(c => c.lines.forEach(l => { if (l.sent) l.kp = true; })); save(); }
+    render();
+  },
   kReprint: () => { const ck = cur(), ls = ck.lines.filter(l => l.sent); closeDlg(); if (ls.length) printReceipt(kitchenHtml(ck, ls, 'MUTFAK · TEKRAR')); },
   prodOpts: t => { const p = prod(t.dataset.id);
     openDlg(`<div class="dh"><div style="flex:1"><h2>${esc(p.n)}</h2><div class="muted" style="font-size:12.5px">Çeşit ve malzeme seçenekleri</div></div><button class="ibtn" data-a="close">${ic('x')}</button></div>
@@ -1025,7 +1046,7 @@ const A = {
   qty: t => { const ck = cur(), l = ck.lines[+t.dataset.i]; l.qty += +t.dataset.d; if (l.qty < 1) { if (l.sent && !confirm('Bu ürün mutfağa gönderildi. Yine de silinsin mi?')) { l.qty = 1; return; } ck.lines.splice(+t.dataset.i, 1); UI.selLine = null; } save(); render(); },
   delLine: t => { const ck = cur(), l = ck.lines[+t.dataset.i]; if (l.sent && !confirm('Bu ürün mutfağa gönderildi. İptal edilsin mi?')) return; ck.lines.splice(+t.dataset.i, 1); UI.selLine = null; save(); render(); },
   note: t => { const ck = cur(), l = ck.lines[+t.dataset.i]; const v = prompt('Mutfak notu (ör. az pişmiş, soğansız)', l.note || ''); if (v === null) return; l.note = v.trim(); save(); render(); },
-  send: () => { const ck = cur(), n = ck.lines.filter(l => !l.sent); n.forEach(l => l.sent = true); save(); render(); toast(`${n.reduce((a, l) => a + l.qty, 0)} ürün mutfağa / bara gönderildi`); if (n.length && S.kprint !== false) printReceipt(kitchenHtml(ck, n)); },
+  send: () => { const ck = cur(), n = ck.lines.filter(l => !l.sent); n.forEach(l => l.sent = true); save(); render(); toast(`${n.reduce((a, l) => a + l.qty, 0)} ürün mutfağa / bara gönderildi`); kitchenPrint(); },
   park: () => { const ck = cur(); if (ck && !ck.lines.length) { delete S.open[keyOf(ck)]; save(); } UI.cur = null; UI.selLine = null; render(); },
   disc: () => { const ck = cur(); openDlg(`<div class="dh"><h2 style="flex:1">İndirim</h2><button class="ibtn" data-a="close">${ic('x')}</button></div>
     <div class="row">${[5, 10, 15, 20, 25, 50].map(v => `<button class="btn btn-tonal" data-a="setDisc" data-t="pct" data-v="${v}">%${v}</button>`).join('')}</div>
@@ -1142,12 +1163,14 @@ addEventListener('storage', e => {
   if (e.key !== KEY || !e.newValue) return;
   try { S = JSON.parse(e.newValue); } catch (x) { return; }
   applyTheme(); if (!$('#scrim').classList.contains('open') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) render();
+  kitchenQueue();   // garson telefonundan gelen siparişler
 });
 
 /* ---------- başlat ---------- */
 applyTheme(); save();
 const h = location.hash.slice(1); UI.page = PAGES.some(p => p.id === h) ? h : 'masalar';
 render();
+kitchenQueue();
 setInterval(() => { if (!$('#scrim').classList.contains('open') && ['masalar', 'adisyonlar'].includes(UI.page) && !/INPUT|SELECT/.test(document.activeElement.tagName)) render(); }, 60000);
 }); // RenstekSync.ready
 </script>

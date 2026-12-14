@@ -1,5 +1,14 @@
 # Değişiklik Günlüğü
 
+## [1.0.3] – 2026-12-14
+
+### Eklenenler
+- **Telefondan gelen siparişlerin mutfak fişi:** garson telefonundan (Renstek POSM) mutfağa gönderilen siparişler de kasadan otomatik olarak mutfak fişine basılır. Aynı anda birkaç masadan gelen siparişler tek seferde, her masa ayrı fiş olarak yazdırılır; kasa kapalıyken gelen siparişler kasa açılınca basılır
+- **Mutfak yazıcısı cihaz ayarı:** Ayarlar'daki **Mutfak fişi bu cihazdan basılsın** artık cihaza özeldir; yazıcıya bağlı tek bir kasada açık tutulur, diğer kasalarda kapatılır. Böylece aynı fiş iki kez basılmaz
+
+### Düzeltilenler
+- **Tarayıcıda kullanım:** sayfa tarayıcıda açıldığında hangi düğmeye basılırsa basılsın uygulamayı yükleme penceresi açılıyordu; artık yalnızca **Yükle** düğmesi yükleme penceresini açar. Yüklemek isteğe bağlıdır, uygulama tarayıcıda da normal çalışır
+
 ## [1.0.2] – 2026-12-14
 
 ### Eklenenler
@@ -10,7 +19,7 @@
 - Müşteri fişinde ve ara hesapta çeşit ve çıkarılan malzemeler görünür
 - Hazır örnekler: dondurma, Türk kahvesi, kola (çeşit); cheeseburger, club sandviç, Sezar salata, ızgara köfte, pizza, menemen (malzeme). Mevcut menülere ilk açılışta eklenir, kayıtlı adisyonlar korunur
 
- – 2026-12-14
+## [1.0.1] – 2026-12-14
 
 ### Eklenenler
 - **Uygulama olarak yükleme (PWA):** Kasa bilgisayarına veya tablete Chrome / Edge üzerinden uygulama olarak yüklenir (üst çubukta **Yükle** düğmesi); kendi penceresinde, tam ekran açılır
