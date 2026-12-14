@@ -56,6 +56,9 @@ The demo opens with sample tables, open checks and today's sales. Data stays in 
   <img src="docs/pos-adisyonlar.png" width="49%" alt="Checks">
 </p>
 
+### 🖥️ Local server
+Install **[Renstek Server](https://github.com/tunagirit/renstek-server)** on a Raspberry Pi and open the app from it: data is stored on the server and every device on the same Wi-Fi sees changes instantly.
+
 ---
 
 <a id="türkçe"></a>
@@ -84,6 +87,9 @@ Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Ve
 - Mutfak / bar ekranı (KDS)
 - Yazarkasa ve POS cihazı entegrasyonu
 - Stok ve reçete takibi
+
+### 🖥️ Yerel sunucu
+**[Renstek Server](https://github.com/tunagirit/renstek-server)**'ı bir Raspberry Pi'ye kurup uygulamayı oradan açın: veriler sunucuda saklanır, aynı Wi-Fi ağındaki tüm cihazlar değişiklikleri anında görür.
 
 ### ▶️ Canlı demo
 **https://tunagirit.github.io/renstek-pos/**

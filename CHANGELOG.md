@@ -5,6 +5,7 @@
 İlk sürüm.
 
 ### Eklenenler
+- **Renstek Server ile yerel ağda çalışma:** [Renstek Server](https://github.com/tunagirit/renstek-server) (ör. Raspberry Pi) üzerinden açıldığında veriler sunucuda saklanır ve cihazlar arasında anında eşitlenir; bağlantı koparsa değişiklikler cihazda bekler
 - Restoran, Lobi Bar, Havuz Bar ve Oda servisi satış noktaları
 - Canlı masa planı, adisyon açma, masa taşıma, kişi sayısı, hesap isteği
 - Ürün ızgarası, kategori ve arama, mutfak notu, mutfağa gönderme, indirim, ara hesap
