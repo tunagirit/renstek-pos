@@ -1,0 +1,96 @@
+<p align="center"><img src="assets/icon.svg" width="72" alt="Renstek POS"></p>
+<h1 align="center">renstek pos</h1>
+
+<p align="center">
+  <b>Point of sale for the hotel's restaurant and bars.</b><br/>
+  Tables, orders, kitchen tickets, payments and end-of-day reports — linked to Renstek PMS.
+</p>
+
+<p align="center">
+  <a href="https://tunagirit.github.io/renstek-pos/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
+  &nbsp;
+  <img src="https://img.shields.io/badge/version-v1.0.0-455a64?style=for-the-badge" alt="v1.0.0">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/design-Renstek%20·%20Inter-F26B1F" alt="Corporate design">
+  <img src="https://img.shields.io/badge/lang-TR-546e7a" alt="TR">
+  <img src="https://img.shields.io/badge/license-All%20rights%20reserved-b71c1c" alt="All rights reserved">
+</p>
+
+<p align="center"><a href="#english">English</a> · <a href="#türkçe">Türkçe</a></p>
+
+<p align="center">
+  <img src="docs/pos-satis.png" width="49%" alt="Sales">
+  <img src="docs/pos-masalar.png" width="49%" alt="Tables">
+</p>
+
+---
+
+<a id="english"></a>
+
+## 🇬🇧 English
+
+### What is it?
+**Renstek POS** is the till for the restaurant, lobby bar, pool bar and room service of a hotel running **[Renstek PMS](https://github.com/tunagirit/renstek-pms)**. Waiters take orders on their phones with **[Renstek POSM](https://github.com/tunagirit/renstek-posm)**; the orders show up here instantly and payment is taken at the till.
+
+The demo opens with sample tables, open checks and today's sales. Data stays in your own browser.
+
+### 🧩 Modules
+| | |
+|---|---|
+| 🪑 **Tables** | Live table map per outlet and area with open amount, covers, waiter, time seated and bill requests; move tables. |
+| 🛒 **Sales** | Category and search based menu grid, quantities, kitchen notes, send to kitchen, discounts, pre-bill. |
+| 💳 **Payment** | Cash with change, card, **charge to room**, equal split and partial payments, printable receipt. |
+| 🏨 **PMS link** | “Charge to room” lists in-house guests from Renstek PMS and posts the charge to the guest's folio and balance. |
+| 📱 **POSM link** | Tables opened and items sent from waiters' phones appear live, marked with the waiter's name. |
+| 🧾 **Checks** | Open and closed checks of the day, receipt view, reprint and void. |
+| 📈 **Reports** | Net sales, hourly sales, payment types, outlets, categories, best sellers, X and Z (end of day) reports. |
+| 📦 **Menu** | Edit products, prices, categories and VAT rates; take items off sale. |
+
+### ▶️ Live demo
+**https://tunagirit.github.io/renstek-pos/**
+
+<p align="center">
+  <img src="docs/pos-rapor.png" width="49%" alt="Reports">
+  <img src="docs/pos-adisyonlar.png" width="49%" alt="Checks">
+</p>
+
+---
+
+<a id="türkçe"></a>
+
+## 🇹🇷 Türkçe
+
+### Nedir?
+**Renstek POS**, **[Renstek PMS](https://github.com/tunagirit/renstek-pms)** kullanan bir otelin restoran, lobi bar, havuz bar ve oda servisi kasasıdır. Garsonlar siparişi telefondan **[Renstek POSM](https://github.com/tunagirit/renstek-posm)** ile alır; siparişler burada anında görünür, ödeme kasada alınır.
+
+Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Veriler yalnızca senin tarayıcında saklanır.
+
+### 🧩 Modüller
+| | |
+|---|---|
+| 🪑 **Masalar** | Satış noktası ve alana göre canlı masa planı; açık tutar, kişi sayısı, garson, oturma süresi, hesap isteği; masa taşıma. |
+| 🛒 **Satış** | Kategori ve aramalı ürün ızgarası, adet, mutfak notu, mutfağa gönderme, indirim, ara hesap. |
+| 💳 **Ödeme** | Para üstüyle nakit, kart, **odaya yaz**, eşit bölme ve parçalı ödeme, yazdırılabilir fiş. |
+| 🏨 **PMS bağlantısı** | “Odaya yaz”, Renstek PMS'teki konaklayan misafirleri listeler; harcamayı misafirin folyosuna ve bakiyesine işler. |
+| 📱 **POSM bağlantısı** | Garson telefonundan açılan masalar ve gönderilen ürünler garson adıyla anında görünür. |
+| 🧾 **Adisyonlar** | Günün açık ve kapanmış adisyonları, fiş görüntüleme, tekrar yazdırma, iptal. |
+| 📈 **Raporlar** | Net satış, saatlik satış, ödeme tipleri, satış noktaları, kategoriler, en çok satanlar, X ve Z (gün sonu) raporu. |
+| 📦 **Menü** | Ürün, fiyat, kategori ve KDV oranlarını düzenleme; ürünü satışa kapatma. |
+
+### 🛣️ Yol haritası
+- Sunucu ile cihazlar arası gerçek zamanlı eşitleme (kasa, garson telefonları, mutfak ekranı)
+- Mutfak / bar ekranı (KDS)
+- Yazarkasa ve POS cihazı entegrasyonu
+- Stok ve reçete takibi
+
+### ▶️ Canlı demo
+**https://tunagirit.github.io/renstek-pos/**
+
+---
+
+<p align="center">
+  © 2026 Renstek · <b>All rights reserved / Tüm hakları saklıdır.</b><br/>
+  The source is public for viewing only — see <a href="LICENSE">LICENSE</a>. · Kaynak kodu yalnızca incelenmek için açıktır — <a href="LICENSE">LICENSE</a>.
+</p>
