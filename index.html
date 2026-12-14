@@ -5,11 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F26B1F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Renstek POS">
+<script src="pwa.js"></script>
 <title>Renstek POS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Space+Grotesk:wght@500..700&display=swap" rel="stylesheet">
 <style>
+html:not([data-pwa=can]):not([data-pwa=ios]) .pwa-btn{display:none!important}
 /* ============ Renstek design tokens — corporate (PMS ile ortak) ============ */
 :root{
   --brand:#F26B1F; --primary:#e05a0c; --on-primary:#fff; --primary-container:#fff0e6; --on-primary-container:#8a3305;
@@ -302,6 +309,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 <symbol id="i-pct" viewBox="0 0 24 24"><path d="M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></symbol>
 <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 16V4M3 8l4-4 4 4M17 8v12M21 16l-4 4-4-4"/></symbol>
 <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></symbol>
+<symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/></symbol>
@@ -501,7 +509,8 @@ RenstekSync.ready.then(() => {
    tarayıcıdaki Renstek PMS verisine (konaklayan misafirin
    folyosuna) işlenir.
    ========================================================= */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
+const DATA_V = '1.0.0';   // kayıtlı veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
 const $ = s => document.querySelector(s);
@@ -549,7 +558,7 @@ const NAMES = ['Ayşe Polat', 'Hans Weber', 'Laura Rossi', 'Oliver Smith', 'Mari
 function seed() {
   let x = 20261214; const R = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
   const pick = a => a[Math.floor(R() * a.length)];
-  const s = { v: VERSION, seq: 1001, outlet: 'rest', staff: STAFF[0], theme: 'light', service: 0, cats: CATS.map(c => ({ ...c })), tables: [], open: {}, checks: [], shift: Date.now() - 9 * 36e5 };
+  const s = { v: DATA_V, seq: 1001, outlet: 'rest', staff: STAFF[0], theme: 'light', service: 0, cats: CATS.map(c => ({ ...c })), tables: [], open: {}, checks: [], shift: Date.now() - 9 * 36e5 };
   s.prods = PRODS.map((p, i) => ({ id: 'p' + (i + 1), cat: p[0], n: p[1], price: p[2], on: true }));
   OUTLETS.forEach(o => o.areas.forEach(([an, pre, cnt, seats]) => { for (let i = 1; i <= cnt; i++) s.tables.push({ id: o.id + '-' + pre + i, outlet: o.id, area: an, n: pre + i, seats }); }));
   const prodsFor = o => s.prods.filter(p => o === 'rest' ? !['kok'].includes(p.cat) : o === 'lobby' ? ['sic', 'sog', 'kok', 'alk', 'tat'].includes(p.cat) : o === 'pool' ? ['sog', 'kok', 'alk', 'bas', 'ana', 'tat'].includes(p.cat) : true);
@@ -575,7 +584,7 @@ function seed() {
 /* ---------- durum ---------- */
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-if (!S || S.v !== VERSION) S = seed();
+if (!S || S.v !== DATA_V) S = seed();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const UI = { page: 'satis', cat: 'all', q: '', cur: null, selLine: null, tArea: 'all', rep: 'today', ordQ: '', prodQ: '', prodCat: 'all' };
 
@@ -630,6 +639,7 @@ function renderTop() {
     <span class="muted" style="font-size:12.5px">${openCount} açık adisyon</span>
     <span class="spacer"></span>
     <span class="clock num" id="clock"></span><div class="vsep"></div>
+    <button class="btn btn-tonal btn-sm pwa-btn" data-pwa title="Renstek POS'u bu cihaza uygulama olarak yükle">${ic('install', 's')} Yükle</button>
     <button class="btn btn-tonal btn-sm" data-a="staff">${ic('user', 's')} ${esc(S.staff)}</button>
     <button class="ibtn bd" data-a="theme" title="Temayı değiştir">${ic(S.theme === 'dark' ? 'sun' : 'moon', 's')}</button>`;
   tick();

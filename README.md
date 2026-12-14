@@ -56,6 +56,9 @@ The demo opens with sample tables, open checks and today's sales. Data stays in 
   <img src="docs/pos-adisyonlar.png" width="49%" alt="Checks">
 </p>
 
+### 📲 Install as an app
+Open it in **Chrome or Edge** and click the install icon in the address bar (or **Yükle** at the top): Renstek POS opens in its own window, like a desktop app.
+
 ### 🖥️ Local server
 Install **[Renstek Server](https://github.com/tunagirit/renstek-server)** on a Raspberry Pi and open the app from it: data is stored on the server and every device on the same Wi-Fi sees changes instantly.
 
@@ -87,6 +90,9 @@ Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Ve
 - Mutfak / bar ekranı (KDS)
 - Yazarkasa ve POS cihazı entegrasyonu
 - Stok ve reçete takibi
+
+### 📲 Uygulama olarak yükleme
+**Chrome ya da Edge** ile açın, adres çubuğundaki yükle simgesine (veya üstteki **Yükle** düğmesine) tıklayın: Renstek POS masaüstü uygulaması gibi kendi penceresinde açılır.
 
 ### 🖥️ Yerel sunucu
 **[Renstek Server](https://github.com/tunagirit/renstek-server)**'ı bir Raspberry Pi'ye kurup uygulamayı oradan açın: veriler sunucuda saklanır, aynı Wi-Fi ağındaki tüm cihazlar değişiklikleri anında görür.

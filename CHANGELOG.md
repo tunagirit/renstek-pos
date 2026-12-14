@@ -1,5 +1,15 @@
 # Değişiklik Günlüğü
 
+## [1.0.1] – 2026-12-14
+
+### Eklenenler
+- **Uygulama olarak yükleme (PWA):** Kasa bilgisayarına veya tablete Chrome / Edge üzerinden uygulama olarak yüklenir (üst çubukta **Yükle** düğmesi); kendi penceresinde, tam ekran açılır
+- **Çevrimdışı açılış:** uygulama bir kez açıldıktan sonra internet ya da sunucu bağlantısı olmadan da açılır; bağlantı gelince en güncel sürüm kendiliğinden yüklenir
+- Uygulama simgeleri (192, 512 px ve Android için uyarlanabilir simge)
+
+### Düzeltmeler
+- Sürüm yükseltmelerinde kayıtlı adisyonlar ve ayarlar artık sıfırlanmıyor (veri biçimi sürümü uygulama sürümünden ayrıldı)
+
 ## [1.0.0] – 2026-12-14
 
 İlk sürüm.
