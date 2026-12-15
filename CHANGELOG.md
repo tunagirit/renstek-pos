@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## [1.3.0] – 2026-12-15
+
+### Eklenenler
+- **Porsiyon:** ana yemek, başlangıç ve kahvaltı ürünleri **yarım, 1,5 ve 2 porsiyon** satılabilir. Satırdaki **½ Porsiyon** düğmesiyle seçilir, fiyat porsiyona göre hesaplanır; birden fazla adetli satırda yalnızca 1 adedin porsiyonu değiştirilebilir. Porsiyon mutfak fişinde ve fişte yazar, işlem kayıtlarına işlenir
+- Menü → ürün düzenlemede **Porsiyon seçimi** açılıp kapatılabilir
+- **Windows uygulaması:** `renstek-pos-<sürüm>-setup.exe` ile Renstek POS kendi uygulaması olarak kurulur (Rust/Tauri). İlk açılışta sunucu ağda otomatik aranır ya da IP adresi yazılır; adres saklanır, sonraki açılışlarda doğrudan bağlanır. Dosya Renstek Server ana sayfasındaki **Cihaz uygulamaları** bölümünden indirilebilir
+- Uygulamanın içinde üstte **Sunucu** düğmesi: bağlı sunucuyu değiştirir
+
 ## [1.2.0] – 2026-12-15
 
 ### Eklenenler

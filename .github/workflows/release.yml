@@ -1,11 +1,12 @@
-# CHANGELOG.md'deki her sürüm için GitHub Release oluşturur (yoksa).
+# CHANGELOG.md'deki her sürüm için GitHub Release oluşturur (yoksa)
+# ve son sürüme cihaz uygulamasını (native/, Tauri) derleyip ekler.
 # Release, o sürümün son commit'ine etiketlenir; notlar CHANGELOG'daki bölümden alınır.
 name: Release
 
 on:
   push:
     branches: [main]
-    paths: [CHANGELOG.md, .github/workflows/release.yml]
+    paths: [CHANGELOG.md, .github/workflows/release.yml, 'native/**']
   workflow_dispatch:
 
 permissions:
@@ -14,6 +15,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      ver: ${{ steps.need.outputs.ver }}
+      need: ${{ steps.need.outputs.need }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,3 +45,47 @@ jobs:
             gh release create "v$v" --target "$target" --title "$title v$v" --notes-file notes.md "$latest_flag"
             echo "v$v oluşturuldu → ${target:0:7}"
           done
+      - name: Uygulama dosyası gerekiyor mu?
+        id: need
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET: renstek-pos-VER-setup.exe
+        run: |
+          set -euo pipefail
+          ver="$(grep -m1 -oP '^## \[\K[0-9][0-9.]*(?=\])' CHANGELOG.md)"
+          asset="${ASSET//VER/$ver}"
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          if [ -d native ] && ! gh release view "v$ver" --json assets -q '.assets[].name' | grep -qx "$asset"; then
+            echo "need=true" >> "$GITHUB_OUTPUT"; echo "$asset derlenecek"
+          else echo "need=false" >> "$GITHUB_OUTPUT"; echo "$asset zaten var"; fi
+
+  # Windows kurulum dosyası (Tauri + NSIS) → release'e eklenir
+  windows:
+    needs: release
+    if: needs.release.outputs.need == 'true'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/src-tauri
+      - run: npm ci
+      - name: Derle
+        run: npx tauri build --bundles nsis --config "{\"version\":\"${{ needs.release.outputs.ver }}\"}"
+      - name: Release'e yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver="${{ needs.release.outputs.ver }}"
+          out="renstek-pos-$ver-setup.exe"
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe "$out"
+          gh release upload "v$ver" "$out" --clobber

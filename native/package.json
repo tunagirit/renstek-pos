@@ -1,0 +1,7 @@
+{
+  "name": "renstek-pos-native",
+  "private": true,
+  "description": "Renstek POS — Windows ve Android uygulaması (Tauri)",
+  "scripts": { "tauri": "tauri" },
+  "devDependencies": { "@tauri-apps/cli": "^2" }
+}

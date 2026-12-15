@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-pos/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v1.2.0-455a64?style=for-the-badge" alt="v1.2.0">
+  <img src="https://img.shields.io/badge/version-v1.3.0-455a64?style=for-the-badge" alt="v1.3.0">
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@ The demo opens with sample tables, open checks and today's sales. Data stays in 
 | | |
 |---|---|
 | 🪑 **Tables** | Live table map per outlet and area with open amount, covers, waiter, time seated and bill requests; move tables; open an **extra table** with a name and seat count on the spot (temporary ones disappear when the bill is closed). |
-| 🛒 **Sales** | Category and search based menu grid, quantities, kitchen notes, send to kitchen, discounts, pre-bill. |
+| 🛒 **Sales** | Category and search based menu grid, quantities, **half, 1.5 and double portions**, kitchen notes, send to kitchen, discounts, pre-bill. |
 | 🍦 **Options** | Required choices open in a centred pop-up (ice-cream flavours, coffee sugar); removable ingredients (“no onion”) per line; printed kitchen ticket — including orders sent from waiters' phones. |
 | 💳 **Payment** | Cash with change, card, **charge to room**, partial payments, printable receipt. **Split the bill:** write items to guests by name within one check and take payment **person by person** (shared items are split equally, each guest can get their own receipt), or **split equally** into any number of shares. |
 | 🏨 **PMS link** | “Charge to room” lists in-house guests from Renstek PMS and posts the charge to the guest's folio and balance. |
@@ -58,7 +58,9 @@ The demo opens with sample tables, open checks and today's sales. Data stays in 
 </p>
 
 ### 📲 Install as an app
-Open it in **Chrome or Edge** and click the install icon in the address bar (or **Yükle** at the top): Renstek POS opens in its own window, like a desktop app.
+**Windows app (EXE):** download `renstek-pos-<version>-setup.exe` from the Renstek Server home page (*Cihaz uygulamaları*) or from [Releases](https://github.com/tunagirit/renstek-pos/releases/latest) and install it. On first start the app finds the server on the network by itself (*Ağda ara*) or you type its IP address; the **Sunucu** button at the top changes it later.
+
+**Without installing:** Open it in **Chrome or Edge** and click the install icon in the address bar (or **Yükle** at the top): Renstek POS opens in its own window, like a desktop app.
 
 ### 🖨️ Kitchen printer
 Turn on **Ayarlar → Mutfak fişi bu cihazdan basılsın** (Settings → print kitchen tickets from this device) on the one till connected to the printer (it's a per-device setting; leave it off on other tills). Orders sent from the till or from waiters' phones (POSM) are printed there automatically. For printing without the print dialog, start Chrome / Edge with `--kiosk-printing` and set the receipt printer as the default printer.
@@ -83,7 +85,7 @@ Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Ve
 | | |
 |---|---|
 | 🪑 **Masalar** | Satış noktası ve alana göre canlı masa planı; açık tutar, kişi sayısı, garson, oturma süresi, hesap isteği; masa taşıma; isim ve kişi sayısıyla anında **ek masa** (geçici olanlar hesap kapanınca kalkar). |
-| 🛒 **Satış** | Kategori ve aramalı ürün ızgarası, adet, mutfak notu, mutfağa gönderme, indirim, ara hesap. |
+| 🛒 **Satış** | Kategori ve aramalı ürün ızgarası, adet, **yarım, 1,5 ve 2 porsiyon**, mutfak notu, mutfağa gönderme, indirim, ara hesap. |
 | 🍦 **Seçenekler** | Zorunlu çeşit seçimi ekranın ortasında açılır (dondurma aroması, kahve şekeri); satırdan malzeme çıkarma (“soğansız”); garson telefonundan gönderilenler dahil otomatik mutfak fişi. |
 | 💳 **Ödeme** | Para üstüyle nakit, kart, **odaya yaz**, parçalı ödeme, yazdırılabilir fiş. **Hesap bölme:** bir adisyonda ürünleri isimle kişilere yazıp **kişi kişi** ödeme (ortak ürünler eşit bölünür, her kişiye ayrı fiş), ya da istenen sayıda kişiye **eşit bölme**. |
 | 🏨 **PMS bağlantısı** | “Odaya yaz”, Renstek PMS'teki konaklayan misafirleri listeler; harcamayı misafirin folyosuna ve bakiyesine işler. |
@@ -99,7 +101,9 @@ Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Ve
 - Stok ve reçete takibi
 
 ### 📲 Uygulama olarak yükleme
-**Chrome ya da Edge** ile açın, adres çubuğundaki yükle simgesine (veya üstteki **Yükle** düğmesine) tıklayın: Renstek POS masaüstü uygulaması gibi kendi penceresinde açılır.
+**Windows uygulaması (EXE):** `renstek-pos-<sürüm>-setup.exe` dosyasını Renstek Server ana sayfasından (*Cihaz uygulamaları*) ya da [Releases](https://github.com/tunagirit/renstek-pos/releases/latest) sayfasından indirip kurun. İlk açılışta uygulama sunucuyu ağda kendisi bulur (*Ağda ara*) ya da IP adresini yazarsınız; sonradan üstteki **Sunucu** düğmesiyle değiştirilir.
+
+**Kurmadan:** **Chrome ya da Edge** ile açın, adres çubuğundaki yükle simgesine (veya üstteki **Yükle** düğmesine) tıklayın: Renstek POS masaüstü uygulaması gibi kendi penceresinde açılır.
 
 ### 🖨️ Mutfak yazıcısı
 Yazıcıya bağlı **tek bir kasada** **Ayarlar → Mutfak fişi bu cihazdan basılsın** açık olsun (ayar cihaza özeldir; diğer kasalarda kapatın). Kasadan ya da garson telefonundan (POSM) mutfağa gönderilen siparişler bu kasadan kendiliğinden basılır. Yazdırma penceresi çıkmadan basması için Chrome / Edge'i `--kiosk-printing` ile başlatın ve fiş yazıcısını varsayılan yazıcı yapın.
