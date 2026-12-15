@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü
 
+## [1.4.1] – 2026-12-15
+
+### Eklenenler
+- **Yeni sürüm bildirimi her cihazda:** Renstek Server güncellenince açık ekranlarda (tarayıcı, ana ekran uygulaması, iPhone/iPad dahil) "Yeni sürüm yüklendi · **Yenile**" bildirimi çıkar; uzun süre açık kalan kasa ve telefonlar da yeni sürüme geçer
+- Windows, macOS ve Linux uygulamasında sunucuda yeni kurulum dosyası varsa "**Güncelle**" bildirimi; uygulama kendini günceller
+- **macOS:** güncelleme artık uygulamanın içinden kurulur; disk görüntüsünü açıp sürüklemek gerekmez
+- **Linux (deb):** güncelleme sistemin yönetici şifresi penceresiyle uygulamanın içinden kurulur
 ## [1.4.0] – 2026-12-15
 
 ### Eklenenler
