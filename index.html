@@ -232,6 +232,9 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .tbl-card .sub{position:absolute;right:10px;top:10px;font-size:11.5px;color:var(--on-surface-v);display:flex;gap:4px;align-items:center}
 .tbl-card.open{--tc:var(--primary)}
 .tbl-card.bill{--tc:var(--amber);background:var(--amber-container)}
+.tbl-card.paid{--tc:var(--success);background:var(--success-container)}
+.okdot{width:44px;height:44px;border-radius:50%;background:var(--success-container);color:var(--success);display:grid;place-items:center;margin:0 auto 12px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--outline);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}@keyframes spin{to{transform:rotate(360deg)}}
 .tbl-card.free{background:var(--s)}
 .legend{display:flex;gap:16px;font-size:12px;color:var(--on-surface-v)}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
@@ -370,6 +373,100 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
 </defs></svg>
 
+<!-- renstek-print:start -->
+<script>
+/* =====================================================================
+   Renstek fiş yazıcısı ve ödeme (kart) cihazı yardımcıları
+   Kaynak: github.com/tunagirit/renstek-server/client/renstek-print.js
+   Yazıcılar ve ödeme cihazları sunucunun kurulum sayfasında tanımlanır
+   (renstek-setup-v1 → printers, terminals).
+   ===================================================================== */
+(function () {
+  'use strict';
+  const SETUP = 'renstek-setup-v1';
+  const setup = () => { try { const c = JSON.parse(localStorage.getItem(SETUP) || 'null'); return c && c.done ? c : null; } catch (e) { return null; } };
+  const forOutlet = (x, outlet) => !x.outlet || !outlet || x.outlet === outlet;
+  const printers = (role, outlet) => ((setup() || {}).printers || []).filter(p => (!role || (p.roles || []).includes(role)) && forOutlet(p, outlet));
+  const terminals = outlet => ((setup() || {}).terminals || []).filter(t => forOutlet(t, outlet));
+  const online = () => !!(window.RenstekSync && RenstekSync.mode && RenstekSync.mode() === 'server');
+
+  /* Uygulamanın fiş HTML'ini (.receipt) yazıcı satırlarına çevirir: .c ortalı, .r2 sol/sağ, hr çizgi, .big büyük, b kalın */
+  function htmlToJobs(html) {
+    const box = document.createElement('div'); box.innerHTML = html;
+    const recs = box.querySelectorAll('.receipt'), jobs = [];
+    const tl = t => t.replace(/(-?)₺\s?(-?[\d.,]+)/g, '$1$2 TL');
+    const txt = n => tl((n.textContent || '').replace(/\s+/g, ' ').trim());
+    (recs.length ? [...recs] : [box]).forEach(r => {
+      const out = [];
+      const walk = el => {
+        for (const n of el.childNodes) {
+          if (n.nodeType === 3) { const t = txt(n); if (t) out.push({ l: t }); continue; }
+          if (n.nodeType !== 1) continue;
+          const c = n.classList;
+          if (n.tagName === 'HR') out.push({ hr: true });
+          else if (n.tagName === 'BR') continue;
+          else if (c.contains('r2')) { const k = [...n.children]; const a = k[0], b = k[1]; out.push({ l: a ? txt(a) : txt(n), r: b ? txt(b) : '', b: (a && a.tagName === 'B') || (b && b.tagName === 'B') }); }
+          else if (c.contains('c')) {
+            let seg = [], bold = false; const flush = () => { const t = tl(seg.join('').replace(/\s+/g, ' ').trim()); if (t) out.push({ l: t, a: 'c', b: bold || c.contains('big'), big: c.contains('big') }); seg = []; bold = false; };
+            for (const m of n.childNodes) { if (m.nodeName === 'BR') flush(); else { if (m.nodeName === 'B') bold = true; seg.push(m.textContent || ''); } }
+            flush();
+          }
+          else if (c.contains('kl')) for (const m of n.children) out.push(m.tagName === 'B' ? { l: txt(m), b: true, big: true } : { l: '  ' + txt(m), b: m.classList.contains('x') });
+          else if (c.contains('md')) out.push({ l: '   ' + txt(n) });
+          else if (n.style && n.style.height && !txt(n)) out.push({ feed: 1 });
+          else if (n.children.length) walk(n);
+          else { const t = txt(n); if (t) out.push({ l: t, b: n.tagName === 'B' }); }
+        }
+      };
+      walk(r);
+      if (window.RenstekDemo && RenstekDemo.licensed && !RenstekDemo.licensed()) out.push({ hr: true }, { l: 'DEMO SÜRÜM - geçerli belge değildir', a: 'c', b: true });
+      jobs.push(out);
+    });
+    return jobs;
+  }
+
+  async function send(p, html, opt = {}) {
+    for (const lines of htmlToJobs(html)) {
+      const r = await fetch('/api/print', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ printer: p.id, lines, cut: true, drawer: !!opt.drawer }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Yazdırılamadı');
+    }
+    return p.n;
+  }
+  /* role ('bill' | 'kitchen') için tanımlı yazıcıya gönderir. Yazıcı yoksa false döner (uygulama kendi yazdırma penceresini açar). */
+  async function print(role, outlet, html, opt) {
+    const p = online() && printers(role, outlet)[0];
+    if (!p) return false;
+    await send(p, html, opt);
+    return p;
+  }
+
+  /* ---------- ödeme cihazı istekleri (adisyonun içinde: ck.preq) ---------- */
+  const pid = () => 'PR' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  /* yeni istek: { id, amt, tid, tn, kind, st: 'wait', at, by, who?, part?, n? } */
+  function request(ck, term, amt, by, extra = {}) {
+    ck.preq = Object.assign({ id: pid(), amt: Math.round(amt * 100) / 100, tid: term.id, tn: term.n, kind: term.kind || 'classic', st: 'wait', at: Date.now(), by: by || '' }, extra);
+    return ck.preq;
+  }
+  /* sonucu adisyona işler: onaylanırsa kart ödemesi eklenir */
+  function settle(ck, ok, info = {}) {
+    const q = ck && ck.preq; if (!q || q.st !== 'wait') return null;
+    q.st = ok ? 'ok' : 'fail'; q.done = Date.now(); if (info.ref) q.ref = String(info.ref).slice(0, 40); if (info.msg) q.msg = String(info.msg).slice(0, 80);
+    if (ok) {
+      const pay = { m: 'card', amt: q.amt, term: q.tn, at: q.done }; if (q.ref) pay.ref = q.ref;
+      if (q.who) pay.who = q.who; if (q.part) { pay.part = true; ck.split = q.n; }
+      (ck.pays = ck.pays || []).push(pay);
+    }
+    return q;
+  }
+  const cancel = ck => { if (ck && ck.preq && ck.preq.st === 'wait') { ck.preq.st = 'cancel'; ck.preq.done = Date.now(); } };
+  /* Android POS cihazında yerel ödeme köprüsü (cihaz markasına özel APK sürümünde) varsa onu kullanır */
+  const nativePay = () => window.RenstekPay && typeof window.RenstekPay.pay === 'function' ? window.RenstekPay : null;
+
+  window.RenstekPrint = { setup, printers, terminals, online, htmlToJobs, send, print, request, settle, cancel, nativePay };
+})();
+</script>
+<!-- renstek-print:end -->
 <!-- renstek-sync:start -->
 <script data-app="renstek-pos" data-keys="renstek-pos-v1,renstek-pms-v1" data-ro="renstek-setup-v1">
 /* =====================================================================
@@ -586,7 +683,7 @@ RenstekSync.ready.then(() => {
    tarayıcıdaki Renstek PMS verisine (konaklayan misafirin
    folyosuna) işlenir.
    ========================================================= */
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const DATA_V = '1.0.0';   // kayıtlı veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -971,7 +1068,7 @@ function ticketHtml(ck) {
     ${o.id === 'rs' ? `<div style="padding:4px 8px"><button class="btn btn-tonal" style="width:100%" data-a="rsNew">${ic('bed', 's')} Oda servisi siparişi aç</button></div>` : ''}</div></aside>`;
   const t = totals(ck), unsent = ck.lines.filter(l => !l.sent).length;
   return `<aside class="ticket">
-    <div class="t-head"><div class="ttl"><b>${ckTitle(ck)}</b>${ck.bill ? '<span class="tag t-amb">Hesap istendi</span>' : ''}<span class="spacer"></span>
+    <div class="t-head"><div class="ttl"><b>${ckTitle(ck)}</b>${fullyPaid(ck) ? '<span class="tag t-ok">Ödendi</span>' : waitingCard(ck) ? '<span class="tag t-amb">Kartta bekliyor</span>' : ck.bill ? '<span class="tag t-amb">Hesap istendi</span>' : ''}<span class="spacer"></span>
       <button class="ibtn" data-a="ckMenu" title="Adisyon işlemleri">${ic('set', 's')}</button><button class="ibtn" data-a="park" title="Adisyonu beklet">${ic('x', 's')}</button></div>
       <div class="meta">${ck.id} · ${esc(ck.staff)} · ${ck.covers} kişi · ${hm(ck.opened)} (${dur(ck.opened)})${ck.guest ? ' · ' + esc(ck.guest) : ''}</div></div>
     ${pbarHtml(ck)}
@@ -990,7 +1087,9 @@ function ticketHtml(ck) {
     <div class="t-act">
       <button class="btn btn-tonal" data-a="send" ${unsent ? '' : 'disabled'}>${ic('chef', 's')} Mutfağa gönder${unsent ? ` (${unsent})` : ''}</button>
       <button class="btn btn-tonal" data-a="disc" ${ck.lines.length ? '' : 'disabled'}>${ic('pct', 's')} İndirim</button>
-      <button class="btn btn-filled btn-lg pay" data-a="payDlg" ${ck.lines.length ? '' : 'disabled'}>Ödeme al · ${money2(t.total)}</button></div>
+      ${fullyPaid(ck) ? `<button class="btn btn-ok btn-lg pay" data-a="closePaid">${ic('check', 's')} Ödendi · Hesabı kapat</button>`
+        : waitingCard(ck) ? `<button class="btn btn-tonal btn-lg pay" data-a="twOpen">${ic('card', 's')} Kartta bekliyor · ${money2(ck.preq.amt)}</button>`
+        : `<button class="btn btn-filled btn-lg pay" data-a="payDlg" ${ck.lines.length ? '' : 'disabled'}>Ödeme al · ${money2(r2(t.total - paid(ck)))}</button>`}</div>
   </aside>`;
 }
 
@@ -1004,17 +1103,17 @@ VIEWS.masalar = () => {
   }
   const tables = S.tables.filter(t => t.outlet === o.id);
   const areas = [...new Set(tables.map(t => t.area))];
-  const open = tables.filter(t => S.open[t.id]), sum = open.reduce((a, t) => a + totals(S.open[t.id]).total, 0), covers = open.reduce((a, t) => a + S.open[t.id].covers, 0);
+  const open = tables.filter(t => S.open[t.id]), sum = open.reduce((a, t) => a + Math.max(0, totals(S.open[t.id]).total - paid(S.open[t.id])), 0), covers = open.reduce((a, t) => a + S.open[t.id].covers, 0);
   return `<div class="grid g4" style="margin-bottom:18px">
       <div class="kpi hero"><div class="k">${ic('table', 's')} Dolu masa</div><div class="v num">${open.length} / ${tables.length}</div><div class="d">%${tables.length ? Math.round(open.length / tables.length * 100) : 0} doluluk</div></div>
       <div class="kpi"><div class="k">${ic('user', 's')} Misafir</div><div class="v num">${covers}</div><div class="d">şu an oturan</div></div>
       <div class="kpi"><div class="k">${ic('receipt', 's')} Açık tutar</div><div class="v num">${money(sum)}</div><div class="d">tahsil edilmedi</div></div>
       <div class="kpi"><div class="k">${ic('bell', 's')} Hesap isteyen</div><div class="v num">${open.filter(t => S.open[t.id].bill).length}</div><div class="d">masa bekliyor</div></div></div>
     <div class="card"><div class="between" style="margin-bottom:16px">${areas.length > 1 ? `<div class="seg"><button class="${UI.tArea === 'all' ? 'on' : ''}" data-a="tArea" data-v="all">Tümü</button>${areas.map(a => `<button class="${UI.tArea === a ? 'on' : ''}" data-a="tArea" data-v="${a}">${a}</button>`).join('')}</div>` : '<span></span>'}
-      <div class="row" style="gap:14px"><div class="legend"><span><i style="background:var(--outline)"></i>Boş</span><span><i style="background:var(--primary)"></i>Açık</span><span><i style="background:var(--amber)"></i>Hesap istendi</span></div><button class="btn btn-tonal btn-sm" data-a="xtbl">${ic('plus', 's')} Ek masa</button></div></div>
+      <div class="row" style="gap:14px"><div class="legend"><span><i style="background:var(--outline)"></i>Boş</span><span><i style="background:var(--primary)"></i>Açık</span><span><i style="background:var(--amber)"></i>Hesap istendi</span><span><i style="background:var(--success)"></i>Ödendi</span></div><button class="btn btn-tonal btn-sm" data-a="xtbl">${ic('plus', 's')} Ek masa</button></div></div>
     <div class="areas">${areas.filter(a => UI.tArea === 'all' || UI.tArea === a).map(a => `<div class="area"><h4>${a} <span class="muted" style="font-weight:500;text-transform:none;letter-spacing:0">${tables.filter(t => t.area === a && S.open[t.id]).length} / ${tables.filter(t => t.area === a).length} dolu</span></h4>
       <div class="tgrid">${tables.filter(t => t.area === a).map(t => { const c = S.open[t.id]; return c
-        ? `<button class="tbl-card ${c.bill ? 'bill' : 'open'}" data-a="openTbl" data-t="${t.id}"><b>${t.n}</b><span class="st">${c.covers} kişi · ${esc(c.staff.split(' ')[0])}</span><span class="sub">${ic('clock', 'xs')} ${dur(c.opened)}</span><span class="amt num">${money(totals(c).total)}</span></button>`
+        ? `<button class="tbl-card ${fullyPaid(c) ? 'paid' : c.bill || waitingCard(c) ? 'bill' : 'open'}" data-a="openTbl" data-t="${t.id}"><b>${t.n}</b><span class="st">${fullyPaid(c) ? 'Ödendi · kapatın' : waitingCard(c) ? 'Kartta bekliyor' : c.covers + ' kişi · ' + esc(c.staff.split(' ')[0])}</span><span class="sub">${ic('clock', 'xs')} ${dur(c.opened)}</span><span class="amt num">${money(totals(c).total)}</span></button>`
         : `<button class="tbl-card free" data-a="openTbl" data-t="${t.id}"><b>${t.n}</b><span class="st">${t.seats} kişilik${t.extra ? ' · ek' : ''}</span><span class="amt muted" style="font-weight:500;font-size:12.5px">Boş</span></button>`; }).join('')}</div></div>`).join('')}</div></div>`;
 };
 
@@ -1130,6 +1229,8 @@ function payDlg() {
   if (!UI.pay || UI.pay.ck !== ck.id) { UI.pay = { ck: ck.id, m: ck.room ? 'room' : 'card', tend: '', res: ck.resId || null, mode: ps.length ? 'people' : ck.split ? 'equal' : 'all', n: ck.split || Math.max(2, ck.covers || 2) }; payDefault(ck, UI.pay); }
   const P = UI.pay; if (P.mode === 'people' && !ps.length) { P.mode = 'all'; payDefault(ck, P); } if (P.amt > rest) P.amt = rest;
   const ih = inHouse();
+  const terms = P.m === 'card' && window.RenstekPrint && RenstekPrint.online() ? RenstekPrint.terminals(ck.outlet) : [];
+  if (P.term === undefined || (P.term && !terms.some(x => x.id === P.term))) P.term = terms[0] ? terms[0].id : '';
   const change = P.m === 'cash' && +P.tend > P.amt ? +P.tend - P.amt : 0;
   const shared = ck.lines.filter(l => !whoOf(ck, l)).reduce((a, l) => a + l.price * l.qty, 0);
   const pp = partsPaid(ck);
@@ -1151,7 +1252,8 @@ function payDlg() {
     <div class="sec"><div class="st">Ödeme yöntemi</div><div class="methods">
       <button class="method${P.m === 'cash' ? ' on' : ''}" data-a="pm" data-m="cash">${ic('cash')} Nakit</button>
       <button class="method${P.m === 'card' ? ' on' : ''}" data-a="pm" data-m="card">${ic('card')} Kredi kartı</button>
-      ${S.biz === 'rest' ? '' : `<button class="method${P.m === 'room' ? ' on' : ''}" data-a="pm" data-m="room">${ic('bed')} Odaya yaz</button>`}</div></div>
+      ${S.biz === 'rest' ? '' : `<button class="method${P.m === 'room' ? ' on' : ''}" data-a="pm" data-m="room">${ic('bed')} Odaya yaz</button>`}</div>
+      ${terms.length ? `<div class="row" style="margin-top:10px;gap:6px"><span class="muted" style="font-size:12.5px">Ödeme cihazı</span>${terms.map(x => `<button class="btn btn-sm ${P.term === x.id ? 'btn-filled' : 'btn-tonal'}" data-a="payTerm" data-v="${x.id}">${ic('card', 'xs')} ${esc(x.n)}</button>`).join('')}<button class="btn btn-sm ${P.term ? 'btn-tonal' : 'btn-filled'}" data-a="payTerm" data-v="">Cihazsız (elle)</button></div>` : ''}</div>
     <div class="sec"><div class="st">Alınacak tutar${P.mode === 'people' && P.who ? ' · ' + esc(P.who) : P.mode === 'equal' ? ' · ' + (pp + 1) + '. pay' : ''}</div>
       <div class="tf"><label>Tutar (₺)</label><input type="number" min="0" step="0.01" data-in="payAmt" value="${P.amt}"></div>
       ${P.m === 'cash' ? `<div class="tf" style="margin-top:8px"><label>Alınan nakit (₺)</label><input type="number" min="0" id="tend" data-in="tend" value="${P.tend}"></div>
@@ -1160,7 +1262,7 @@ function payDlg() {
       ${P.m === 'room' ? `<div style="margin-top:12px"><div class="row"><span class="st" style="margin:0;font-size:11.5px;font-weight:600;color:var(--on-surface-v);text-transform:uppercase;letter-spacing:.04em">Konaklayan misafir</span>${ih.live ? '<span class="tag t-ok">PMS</span>' : '<span class="tag t-amb">Demo</span>'}</div>
         <label class="search" style="margin-top:8px">${ic('search', 's')}<input id="gq" placeholder="Oda no veya misafir adı…" autocomplete="off" value="${esc(UI.gq || '')}"></label>
         <div class="guest-list" id="glist">${guestList(ih.list)}</div></div>` : ''}</div>
-    <div class="dfoot"><button class="btn btn-tonal" data-a="close">Vazgeç</button>${P.mode === 'people' && P.who ? `<button class="btn btn-tonal" data-a="printWho">${ic('print', 's')} ${esc(P.who)} fişi</button>` : ''}<button class="btn btn-ok btn-lg" data-a="doPay" ${P.amt > 0 && (P.m !== 'room' || P.res) ? '' : 'disabled'}>${ic('check', 's')} ${money2(P.amt)} tahsil et</button></div>`);
+    <div class="dfoot"><button class="btn btn-tonal" data-a="close">Vazgeç</button>${P.mode === 'people' && P.who ? `<button class="btn btn-tonal" data-a="printWho">${ic('print', 's')} ${esc(P.who)} fişi</button>` : ''}<button class="btn btn-ok btn-lg" data-a="doPay" ${P.amt > 0 && (P.m !== 'room' || P.res) ? '' : 'disabled'}>${ic(P.term ? 'card' : 'check', 's')} ${money2(P.amt)} ${P.term ? 'POS cihazına gönder' : 'tahsil et'}</button></div>`);
 }
 function guestList(list) {
   const q = (UI.gq || '').trim().toLocaleLowerCase('tr');
@@ -1176,7 +1278,7 @@ function linesByPerson(c) {
 /* tek kişinin fişi: kendi ürünleri + ortak payı */
 function personReceipt(c, who) {
   const mine = c.lines.filter(l => whoOf(c, l) === who), shared = c.lines.filter(l => !whoOf(c, l)), ps = people(c);
-  return `<div class="receipt"><div class="c"><b>RENSTEK GRAND RESORT</b><br>${outlet(c.outlet).n}</div><hr>
+  return `<div class="receipt"><div class="c"><b>${esc((readSetup() || {}).name || 'RENSTEK GRAND RESORT')}</b><br>${outlet(c.outlet).n}</div><hr>
     <div class="r2"><span>Adisyon</span><span>${c.id}</span></div><div class="r2"><span>${ckTitle(c)}</span><span>${new Date().toLocaleDateString('tr-TR')} ${hm(Date.now())}</span></div>
     <div class="c big" style="margin-top:6px">${esc(who)}</div><hr>
     ${mine.map(lineRow).join('') || '<div class="c">Kişiye yazılmış ürün yok</div>'}
@@ -1186,7 +1288,7 @@ function personReceipt(c, who) {
 }
 function receiptHtml(c) {
   const t = totals(c);
-  return `<div class="receipt"><div class="c"><b>RENSTEK GRAND RESORT</b><br>${outlet(c.outlet).n}</div><hr>
+  return `<div class="receipt"><div class="c"><b>${esc((readSetup() || {}).name || 'RENSTEK GRAND RESORT')}</b><br>${outlet(c.outlet).n}</div><hr>
     <div class="r2"><span>Adisyon</span><span>${c.id}</span></div><div class="r2"><span>${ckTitle(c)}</span><span>${c.covers || 1} kişi</span></div>
     <div class="r2"><span>${new Date(c.closed || Date.now()).toLocaleDateString('tr-TR')} ${hm(c.closed || Date.now())}</span><span>${esc(c.staff)}</span></div><hr>
     ${linesByPerson(c)}<hr>
@@ -1194,7 +1296,7 @@ function receiptHtml(c) {
     ${t.disc ? `<div class="r2"><span>İndirim</span><span>-${money2(t.disc)}</span></div>` : ''}${t.svc ? `<div class="r2"><span>Servis</span><span>${money2(t.svc)}</span></div>` : ''}
     <div class="r2"><b>TOPLAM</b><b>${money2(t.total)}</b></div><div class="r2"><span>KDV dahil</span><span>${money2(t.vat)}</span></div><hr>
     ${c.split && !(c.pays || []).length ? `<div class="r2"><span>${c.split} kişiye eşit bölünürse</span><span>${money2(r2(t.total / c.split))}</span></div>` : ''}
-    ${(c.pays || []).map(p => `<div class="r2"><span>${p.who ? esc(p.who) + ' · ' : ''}${PM[p.m]}${p.room ? ' · Oda ' + p.room : ''}</span><span>${money2(p.amt)}</span></div>`).join('')}
+    ${(c.pays || []).map(p => `<div class="r2"><span>${p.who ? esc(p.who) + ' · ' : ''}${PM[p.m]}${p.term ? ' · ' + esc(p.term) : ''}${p.room ? ' · Oda ' + p.room : ''}</span><span>${money2(p.amt)}</span></div>`).join('')}
     ${c.void ? '<hr><div class="c"><b>*** İPTAL EDİLDİ ***</b></div>' : ''}<hr><div class="c">Teşekkür ederiz</div></div>`;
 }
 /* mutfak / bar fişi: çeşit, çıkarılan malzeme ve not büyük yazılır */
@@ -1204,7 +1306,13 @@ function kitchenHtml(ck, lines, head = 'MUTFAK') {
     ${lines.map(l => `<div class="kl"><b>${l.qty} × ${esc(l.n)}</b>${l.v && l.v.length ? `<div>» ${esc(l.v.join(', '))}</div>` : ''}${l.por ? `<div class="x">» ${esc(porTxt(l.por).toLocaleUpperCase('tr'))}</div>` : ''}${l.rm && l.rm.length ? `<div class="x">✕ ${esc(rmText(l).toLocaleUpperCase('tr'))}</div>` : ''}${l.note ? `<div>Not: ${esc(l.note)}</div>` : ''}${whoOf(ck, l) ? `<div>Kişi: ${esc(whoOf(ck, l))}</div>` : ''}</div>`).join('')}<hr>
     <div class="c">${lines.reduce((a, l) => a + l.qty, 0)} ürün</div></div>`;
 }
-function printReceipt(html) { const p = $('#printArea'); p.innerHTML = html; p.hidden = false; window.print(); p.hidden = true; }
+/* fiş yazdırma: kurulumda yazıcı varsa doğrudan ona (pencere açılmaz), yoksa cihazın yazdırma penceresi */
+function printLocal(html) { const p = $('#printArea'); p.innerHTML = html; p.hidden = false; window.print(); p.hidden = true; }
+function printReceipt(html, role = 'bill', o) {
+  if (!window.RenstekPrint) return printLocal(html);
+  RenstekPrint.print(role, o || S.outlet, html, { drawer: role === 'drawer' }).then(p => { if (!p) printLocal(html); else if (role !== 'kitchen') toast('Fiş gönderildi: ' + p.n); })
+    .catch(e => { if (confirm(e.message + '\n\nBu cihazın yazdırma penceresiyle basılsın mı?')) printLocal(html); });
+}
 /* mutfak istasyonu: gönderilmiş ama fişi basılmamış satırları (garson telefonundan gelenler dahil) tek seferde basar */
 let kpTimer = 0;
 function kitchenPrint() {
@@ -1213,7 +1321,9 @@ function kitchenPrint() {
   const jobs = Object.values(S.open).map(c => [c, c.lines.filter(l => l.sent && !l.kp)]).filter(j => j[1].length);
   if (!jobs.length) return;
   jobs.forEach(j => j[1].forEach(l => l.kp = true)); save(); render();
-  printReceipt(jobs.map(([c, ls]) => kitchenHtml(c, ls)).join('<div class="pbreak"></div>'));
+  const kp = window.RenstekPrint && RenstekPrint.online() ? RenstekPrint.printers('kitchen') : [];
+  if (kp.length) { jobs.forEach(([c, ls]) => printReceipt(kitchenHtml(c, ls), 'kitchen', c.outlet)); return; }
+  printLocal(jobs.map(([c, ls]) => kitchenHtml(c, ls)).join('<div class="pbreak"></div>'));
 }
 const kitchenQueue = () => { clearTimeout(kpTimer); kpTimer = setTimeout(kitchenPrint, 400); };
 
@@ -1231,6 +1341,45 @@ function xtblHtml() {
     <div class="dfoot"><button class="btn btn-tonal" data-a="close">Vazgeç</button><button class="btn btn-filled" data-a="xtAdd">${ic('plus', 's')} Ekle ve aç</button></div>`;
 }
 const xtKeep = () => { if ($('#xtN')) { UI.xt.n = $('#xtN').value; UI.xt.seats = $('#xtS').value; } };
+
+
+/* ---------- ödeme (kart) cihazı ---------- */
+const fullyPaid = c => { const t = totals(c).total; return t > 0 && paid(c) >= t - 0.009; };
+const waitingCard = c => c && c.preq && c.preq.st === 'wait';
+function termStart(ck, amt) {
+  const P = UI.pay, term = RenstekPrint.terminals(ck.outlet).find(x => x.id === P.term); if (!term) { P.term = ''; payDlg(); return; }
+  if (term.kind === 'android') {
+    const ex = {}; if (P.mode === 'people' && P.who) ex.who = P.who; if (P.mode === 'equal') { ex.part = true; ex.n = P.n; }
+    RenstekPrint.request(ck, term, amt, 'Kasa', ex); save(); render();
+    UI.tw = keyOf(ck); termWaitDlg(); return;
+  }
+  UI.tw = null;
+  openDlg(`<div class="dh"><h2 style="flex:1">${esc(term.n)} · ${ckTitle(ck)}</h2><button class="ibtn" data-a="payDlg">${ic('x')}</button></div>
+    <div class="paybig" style="margin-top:4px"><span class="muted">POS cihazına girilecek tutar</span><b class="num" style="font-size:40px">${money2(amt)}</b></div>
+    <ol class="muted" style="font-size:13.5px;line-height:1.7;margin:12px 0 0;padding-left:20px"><li>Bu tutarı <b>${esc(term.n)}</b> cihazına girin.</li><li>Misafir kartını okutsun ya da temassız ödesin.</li><li>Cihaz fişi “ONAYLANDI” yazınca aşağıdan işaretleyin.</li></ol>
+    <div class="dfoot"><button class="btn btn-err" data-a="termNo">Reddedildi</button><span class="spacer"></span><button class="btn btn-ok btn-lg" data-a="termYes" data-n="${esc(term.n)}">${ic('check', 's')} Onaylandı</button></div>`);
+}
+function termWaitDlg() {
+  const ck = S.open[UI.tw], q = ck && ck.preq; if (!q) { UI.tw = null; closeDlg(); return; }
+  const left = r2(totals(ck).total - paid(ck));
+  const head = `<div class="dh"><h2 style="flex:1">${esc(q.tn)} · ${ckTitle(ck)}</h2><button class="ibtn" data-a="twClose">${ic('x')}</button></div>`;
+  if (q.st === 'wait') openDlg(`${head}<div class="paybig"><span class="muted">Ödeme cihazında bekleniyor…</span><b class="num">${money2(q.amt)}</b></div>
+    <p class="muted" style="text-align:center;font-size:13.5px;margin:10px 0 0"><span class="spin"></span> Tutar <b>${esc(q.tn)}</b> ekranına gönderildi. Kart okutulup onaylanınca burada kendiliğinden görünür.</p>
+    <div class="dfoot"><button class="btn btn-err" data-a="twCancel">İsteği iptal et</button><span class="spacer"></span><button class="btn btn-tonal" data-a="twClose">Arka planda beklesin</button></div>`);
+  else if (q.st === 'ok') openDlg(`${head}<div style="text-align:center"><div class="okdot">${ic('check')}</div><h2>Kartla ödendi · ${money2(q.amt)}</h2>
+    <p class="muted" style="margin:4px 0 0">${left > 0.009 ? 'Kalan ' + money2(left) : 'Hesabın tamamı ödendi'}${q.ref ? ' · Onay ' + esc(q.ref) : ''}</p></div>
+    <div class="dfoot" style="justify-content:center">${left > 0.009 ? `<button class="btn btn-filled" data-a="payDlg">Kalanı al</button>` : `<button class="btn btn-ok btn-lg" data-a="closePaid" data-k="${esc(UI.tw)}">${ic('check', 's')} Hesabı kapat</button>`}</div>`);
+  else openDlg(`${head}<div style="text-align:center"><h2 style="color:var(--error)">${q.st === 'cancel' ? 'İstek iptal edildi' : 'Ödeme reddedildi'}</h2><p class="muted" style="margin:4px 0 0">${esc(q.msg || '')}</p></div>
+    <div class="dfoot"><button class="btn btn-tonal" data-a="twClose">Kapat</button><span class="spacer"></span><button class="btn btn-filled" data-a="payDlg">Tekrar dene</button></div>`);
+}
+/* kart cihazından ödenmiş (kasada açık duran) adisyonu kapatır */
+function closePaid(k) {
+  const ck = S.open[k]; if (!ck || !fullyPaid(ck)) return;
+  ck.closed = Date.now(); ck.lines.forEach(l => l.sent = true); ck.bill = false; delete ck.preq; delete S.open[k]; S.checks.push(ck);
+  if (UI.cur === k) { UI.cur = null; UI.selLine = null; } UI.pay = null; UI.tw = null; save(); render();
+  openDlg(`<div style="text-align:center;padding:6px 0 0"><div class="okdot">${ic('check')}</div><h2>Hesap kapatıldı</h2><p class="muted" style="margin:4px 0 0">${ck.id} · ${ckTitle(ck)} · ${money2(totals(ck).total)}</p></div>
+    <div class="dfoot" style="justify-content:center"><button class="btn btn-tonal" data-a="printLast">${ic('print', 's')} Fiş yazdır</button><button class="btn btn-filled" data-a="afterPay">Tamam</button></div>`);
+}
 
 /* ---------- işlemler ---------- */
 const A = {
@@ -1271,7 +1420,7 @@ const A = {
     if (on) { Object.values(S.open).forEach(c => c.lines.forEach(l => { if (l.sent) l.kp = true; })); save(); }
     render();
   },
-  kReprint: () => { const ck = cur(), ls = ck.lines.filter(l => l.sent); closeDlg(); if (ls.length) printReceipt(kitchenHtml(ck, ls, 'MUTFAK · TEKRAR')); },
+  kReprint: () => { const ck = cur(), ls = ck.lines.filter(l => l.sent); closeDlg(); if (ls.length) printReceipt(kitchenHtml(ck, ls, 'MUTFAK · TEKRAR'), 'kitchen', ck.outlet); },
   prodOpts: t => { const p = prod(t.dataset.id);
     openDlg(`<div class="dh"><div style="flex:1"><h2>${esc(p.n)}</h2><div class="muted" style="font-size:12.5px">Çeşit ve malzeme seçenekleri</div></div><button class="ibtn" data-a="close">${ic('x')}</button></div>
       <div class="sec"><div class="st">Çeşitler</div><p class="muted" style="font-size:12.5px;margin:0 0 8px">Her satıra bir çeşit. Doluysa ürüne dokunulduğunda ekranın ortasında çeşit seçimi açılır ve seçim zorunlu olur (ör. dondurma aromaları, kahve şekeri).</p>
@@ -1311,7 +1460,7 @@ const A = {
   covers: t => { cur().covers = +t.dataset.n; save(); closeDlg(); render(); },
   moveTbl: t => { const ck = cur(), k = keyOf(ck); delete S.open[k]; ck.table = t.dataset.t; S.open[ck.table] = ck; UI.cur = ck.table; save(); closeDlg(); render(); toast('Masa ' + table(ck.table).n + ' masasına taşındı'); },
   billReq: () => { const ck = cur(); ck.bill = !ck.bill; save(); closeDlg(); render(); },
-  preBill: () => { const ck = cur(); ck.bill = true; save(); closeDlg(); render(); printReceipt(receiptHtml(ck).replace('Teşekkür ederiz', 'ARA HESAP — mali değeri yoktur')); },
+  preBill: () => { const ck = cur(); ck.bill = true; save(); closeDlg(); render(); printReceipt(receiptHtml(ck).replace('Teşekkür ederiz', 'ARA HESAP — mali değeri yoktur'), 'bill', ck.outlet); },
   voidCk: () => { const ck = cur(); if (ck.lines.length && !confirm(ck.id + ' iptal edilsin mi? Bu işlem raporda görünür.')) return;
     delete S.open[keyOf(ck)]; if (ck.lines.length) { ck.closed = Date.now(); ck.void = true; ck.pays = []; S.checks.push(ck); } UI.cur = null; save(); closeDlg(); render(); toast('Adisyon iptal edildi'); },
   openTbl: t => { const id = t.dataset.t; if (!S.open[id]) { const tb = table(id); newCheck({ table: id, covers: Math.min(2, tb.seats) }); save(); } UI.cur = id; UI.selLine = null; go('satis'); },
@@ -1326,7 +1475,7 @@ const A = {
   payMode: t => { const ck = cur(); UI.pay.mode = t.dataset.v; payDefault(ck, UI.pay); payDlg(); },
   payWho: t => { const ck = cur(), p = people(ck)[+t.dataset.i]; if (!p) return; UI.pay.who = p; UI.pay.amt = dueOf(ck, p); UI.pay.tend = ''; payDlg(); },
   payN: t => { const ck = cur(), P = UI.pay; P.n = Math.min(30, Math.max(2, partsPaid(ck) + 1, P.n + +t.dataset.d)); P.amt = partAmt(ck, P.n); P.tend = ''; payDlg(); },
-  printWho: () => { const ck = cur(); if (ck && UI.pay.who) printReceipt(personReceipt(ck, UI.pay.who)); },
+  printWho: () => { const ck = cur(); if (ck && UI.pay.who) printReceipt(personReceipt(ck, UI.pay.who), 'bill', ck.outlet); },
   actWho: t => { const ck = cur(), p = people(ck)[+t.dataset.i]; UI.who = p ? { ck: ck.id, n: p } : null; render(); },
   peoplePop: () => { pop(peoplePopHtml(cur())); setTimeout(() => $('#pName') && $('#pName').focus(), 50); },
   pAdd: () => { const ck = cur(), n = addPerson(ck, $('#pName').value); if (!n) { toast('Bu isim zaten var'); return; } UI.who = { ck: ck.id, n }; save(); render(); pop(peoplePopHtml(ck)); $('#pName').focus(); },
@@ -1341,15 +1490,23 @@ const A = {
   whoNew: () => { const ck = cur(), n = addPerson(ck, $('#pName').value); if (!n) { toast('Bu isim zaten var'); return; } assignLine(ck, UI.wp.i, n, UI.wp.one); UI.who = { ck: ck.id, n }; closePop(); save(); render(); },
   tendQ: t => { UI.pay.tend = t.dataset.v; payDlg(); },
   pickGuest: t => { UI.pay.res = t.dataset.id; payDlg(); },
+  payTerm: t => { UI.pay.term = t.dataset.v; payDlg(); },
+  termYes: t => { UI.pay.termOk = t.dataset.n; A.doPay(); },
+  termNo: () => { toast('Ödeme reddedildi · başka kart ya da yöntem deneyin'); payDlg(); },
+  twCancel: () => { const ck = S.open[UI.tw]; RenstekPrint.cancel(ck); save(); render(); termWaitDlg(); },
+  twClose: () => { UI.tw = null; closeDlg(); },
+  twOpen: () => { UI.tw = keyOf(cur()); termWaitDlg(); },
+  closePaid: t => closePaid(t.dataset.k || keyOf(cur())),
   doPay: () => {
     const ck = cur(), P = UI.pay, rest = r2(totals(ck).total - paid(ck)), amt = r2(Math.min(P.amt, rest)); if (!(amt > 0)) return;
+    if (P.m === 'card' && P.term && !P.termOk) { termStart(ck, amt); return; }
     if (P.m === 'cash' && P.tend && +P.tend < amt) { toast('Alınan nakit tutardan az'); return; }
-    const pay = { m: P.m, amt }; if (P.mode === 'people' && P.who) pay.who = P.who; if (P.mode === 'equal') { pay.part = true; ck.split = P.n; }
+    const pay = { m: P.m, amt }; if (P.termOk) { pay.term = P.termOk; delete P.termOk; } if (P.mode === 'people' && P.who) pay.who = P.who; if (P.mode === 'equal') { pay.part = true; ck.split = P.n; }
     if (P.m === 'room') { const ih = inHouse(), g = ih.list.find(x => x.id === P.res); if (!g) return; Object.assign(pay, { room: g.room, guest: g.guest, resId: g.id });
       if (ih.live) { if (!chargeRoom(g.id, amt, ck)) { toast('PMS kaydı güncellenemedi'); return; } } else pay.demo = true; }
     (ck.pays = ck.pays || []).push(pay);
     const left = r2(totals(ck).total - paid(ck));
-    if (left > 0.009) { UI.pay = { ck: ck.id, m: P.m, tend: '', res: P.res, mode: P.mode, who: P.who, n: P.n }; payDefault(ck, UI.pay); save(); render(); payDlg(); toast(`${pay.who ? pay.who + ': ' : ''}${money2(amt)} alındı · kalan ${money2(left)}`); return; }
+    if (left > 0.009) { UI.pay = { ck: ck.id, m: P.m, tend: '', res: P.res, mode: P.mode, who: P.who, n: P.n, term: P.term }; payDefault(ck, UI.pay); save(); render(); payDlg(); toast(`${pay.who ? pay.who + ': ' : ''}${money2(amt)} alındı · kalan ${money2(left)}`); return; }
     ck.closed = Date.now(); ck.lines.forEach(l => l.sent = true); delete S.open[keyOf(ck)]; S.checks.push(ck); UI.cur = null; UI.selLine = null; UI.pay = null; save();
     const chg = P.m === 'cash' && +P.tend > amt ? +P.tend - amt : 0;
     openDlg(`<div style="text-align:center;padding:6px 0 0"><div style="width:44px;height:44px;border-radius:50%;background:var(--success-container);color:var(--success);display:grid;place-items:center;margin:0 auto 12px">${ic('check')}</div>
@@ -1358,12 +1515,12 @@ const A = {
       <div class="dfoot" style="justify-content:center"><button class="btn btn-tonal" data-a="printLast">${ic('print', 's')} Fiş yazdır</button><button class="btn btn-filled" data-a="afterPay">Yeni satış</button></div>`);
     render();
   },
-  printLast: () => printReceipt(receiptHtml(S.checks[S.checks.length - 1])),
+  printLast: () => { const c = S.checks[S.checks.length - 1]; printReceipt(receiptHtml(c), 'bill', c.outlet); },
   afterPay: () => { closeDlg(); go(outlet().areas.length ? 'masalar' : 'satis'); },
   receipt: t => { const c = S.checks.find(x => x.id === t.dataset.id);
     openDlg(`<div class="dh"><h2 style="flex:1">Adisyon ${c.id}</h2><button class="ibtn" data-a="close">${ic('x')}</button></div>${receiptHtml(c)}
       <div class="dfoot">${c.void || (c.pays || []).some(p => p.m === 'room' && !p.demo) ? '' : `<button class="btn btn-err" data-a="voidClosed" data-id="${c.id}">İptal et</button>`}<span class="spacer"></span><button class="btn btn-tonal" data-a="printId" data-id="${c.id}">${ic('print', 's')} Yazdır</button></div>`); },
-  printId: t => printReceipt(receiptHtml(S.checks.find(x => x.id === t.dataset.id))),
+  printId: t => { const c = S.checks.find(x => x.id === t.dataset.id); printReceipt(receiptHtml(c), 'bill', c.outlet); },
   voidClosed: t => { const c = S.checks.find(x => x.id === t.dataset.id); if (!confirm(c.id + ' iptal edilsin mi? Tahsilat iadesi ayrıca yapılmalıdır.')) return; c.void = true; save(); closeDlg(); render(); toast('Adisyon iptal edildi'); },
   newProd: () => { const id = 'p' + (Date.now() % 1e8); S.prods.unshift({ id, cat: UI.prodCat !== 'all' ? UI.prodCat : S.cats[0].id, n: 'Yeni ürün', price: 0, on: true }); UI.prodQ = ''; save(); render(); const i = document.querySelector(`[data-pf="n"][data-id="${id}"]`); if (i) { i.focus(); i.select(); } },
   togProd: t => { const p = prod(t.dataset.id); p.on = !p.on; save(); render(); },
@@ -1401,7 +1558,7 @@ document.addEventListener('input', e => {
   if (el.id === 'oq') { UI.ordQ = el.value; const pos = el.selectionStart; render(); const n = $('#oq'); n.focus(); n.setSelectionRange(pos, pos); return; }
   if (el.id === 'prq') { UI.prodQ = el.value; const pos = el.selectionStart; render(); const n = $('#prq'); n.focus(); n.setSelectionRange(pos, pos); return; }
   if (el.id === 'gq') { UI.gq = el.value; const gl = $('#glist'); let h = guestList(inHouse().list); if (gl.dataset.rs) h = h.replace(/data-a="pickGuest"/g, 'data-a="rsPick"'); gl.innerHTML = h; return; }
-  if (el.dataset.in === 'payAmt') { UI.pay.amt = Math.max(0, +el.value || 0); const b = document.querySelector('[data-a="doPay"]'); b.lastChild.textContent = ' ' + money2(UI.pay.amt) + ' tahsil et'; b.disabled = !(UI.pay.amt > 0 && (UI.pay.m !== 'room' || UI.pay.res)); updChange(); return; }
+  if (el.dataset.in === 'payAmt') { UI.pay.amt = Math.max(0, +el.value || 0); const b = document.querySelector('[data-a="doPay"]'); b.lastChild.textContent = ' ' + money2(UI.pay.amt) + (UI.pay.term ? ' POS cihazına gönder' : ' tahsil et'); b.disabled = !(UI.pay.amt > 0 && (UI.pay.m !== 'room' || UI.pay.res)); updChange(); return; }
   if (el.dataset.in === 'tend') { UI.pay.tend = el.value; updChange(); return; }
 });
 function updChange() { const c = $('#chg'); if (!c) return; const v = +UI.pay.tend > UI.pay.amt ? +UI.pay.tend - UI.pay.amt : 0; c.textContent = money2(v); c.style.color = v ? 'var(--success)' : ''; }
@@ -1423,7 +1580,10 @@ addEventListener('hashchange', () => { const p = location.hash.slice(1); if (p !
 addEventListener('storage', e => {
   if (e.key === SETUP_KEY) { if (applySetup(S)) { save(); cfgSync(); render(); toast('İşletme kurulumu güncellendi'); } return; }
   if (e.key !== KEY || !e.newValue) return;
+  const before = Object.fromEntries(Object.values(S.open).filter(c => c.preq).map(c => [c.preq.id, c.preq.st]));
   try { S = JSON.parse(e.newValue); } catch (x) { return; }
+  Object.values(S.open).forEach(c => { const q = c.preq; if (q && before[q.id] === 'wait' && q.st !== 'wait') toast(`${ckTitle(c)}: ${money2(q.amt)} ${q.st === 'ok' ? 'kartla ödendi' + (fullyPaid(c) ? ' · hesabı kapatın' : '') : 'ödemesi reddedildi'}`); });
+  if (UI.tw) { termWaitDlg(); render(); kitchenQueue(); return; }
   if (applySetup(S)) save();
   cfgSync();
   applyTheme(); if (!$('#scrim').classList.contains('open') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) render();

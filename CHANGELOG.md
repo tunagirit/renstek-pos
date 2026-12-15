@@ -1,5 +1,15 @@
 # Değişiklik Günlüğü
 
+## [1.1.2] – 2026-12-15
+
+### Eklenenler
+- **Fiş yazıcısı:** kurulumda yazıcı tanımlıysa ara hesap, ödeme fişi, kişi fişi ve gün sonu raporu doğrudan kasadaki fiş yazıcısından çıkar; yazdırma penceresi açılmaz. Mutfak fişleri mutfak yazıcısına gider
+- **Kartla ödeme POS cihazına:** Ödeme penceresinde kredi kartı seçilince ödeme cihazı seçilir
+  - Klasik POS: tutar ekranda büyük görünür, cihaza girilir, sonuç **Onaylandı / Reddedildi** ile işaretlenir
+  - Android POS: tutar cihazın ekranına gider; ödeme alınınca kasada kendiliğinden görünür
+- Kartla ödenen (garson telefonundan ya da Android POS'tan) masalar yeşil **Ödendi** olarak görünür; kasada **Hesabı kapat** ile kapatılır
+- Fişlerde işletme adı kurulumdan alınır, kart ödemesinde cihazın adı yazar
+
 ## [1.1.1] – 2026-12-15
 
 ### Eklenenler
