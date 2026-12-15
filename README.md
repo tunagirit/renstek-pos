@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-pos/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v1.0.4-455a64?style=for-the-badge" alt="v1.0.4">
+  <img src="https://img.shields.io/badge/version-v1.1.0-455a64?style=for-the-badge" alt="v1.1.0">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ The demo opens with sample tables, open checks and today's sales. Data stays in 
 ### 🧩 Modules
 | | |
 |---|---|
-| 🪑 **Tables** | Live table map per outlet and area with open amount, covers, waiter, time seated and bill requests; move tables. |
+| 🪑 **Tables** | Live table map per outlet and area with open amount, covers, waiter, time seated and bill requests; move tables; open an **extra table** with a name and seat count on the spot (temporary ones disappear when the bill is closed). |
 | 🛒 **Sales** | Category and search based menu grid, quantities, kitchen notes, send to kitchen, discounts, pre-bill. |
 | 🍦 **Options** | Required choices open in a centred pop-up (ice-cream flavours, coffee sugar); removable ingredients (“no onion”) per line; printed kitchen ticket — including orders sent from waiters' phones. |
 | 💳 **Payment** | Cash with change, card, **charge to room**, equal split and partial payments, printable receipt. |
@@ -66,6 +66,8 @@ Turn on **Ayarlar → Mutfak fişi bu cihazdan basılsın** (Settings → print 
 ### 🖥️ Local server
 Install **[Renstek Server](https://github.com/tunagirit/renstek-server)** on a small in-house server (mini PC, Raspberry Pi, Linux or Windows) and open the app from it: data is stored on the server and every device on the same Wi-Fi sees changes instantly.
 
+Design your business on the server's **setup** page (`http://<server>:3000/kurulum`): outlets, tables and waiters are defined there and the app picks it up automatically.
+
 ---
 
 <a id="türkçe"></a>
@@ -80,7 +82,7 @@ Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Ve
 ### 🧩 Modüller
 | | |
 |---|---|
-| 🪑 **Masalar** | Satış noktası ve alana göre canlı masa planı; açık tutar, kişi sayısı, garson, oturma süresi, hesap isteği; masa taşıma. |
+| 🪑 **Masalar** | Satış noktası ve alana göre canlı masa planı; açık tutar, kişi sayısı, garson, oturma süresi, hesap isteği; masa taşıma; isim ve kişi sayısıyla anında **ek masa** (geçici olanlar hesap kapanınca kalkar). |
 | 🛒 **Satış** | Kategori ve aramalı ürün ızgarası, adet, mutfak notu, mutfağa gönderme, indirim, ara hesap. |
 | 🍦 **Seçenekler** | Zorunlu çeşit seçimi ekranın ortasında açılır (dondurma aroması, kahve şekeri); satırdan malzeme çıkarma (“soğansız”); garson telefonundan gönderilenler dahil otomatik mutfak fişi. |
 | 💳 **Ödeme** | Para üstüyle nakit, kart, **odaya yaz**, eşit bölme ve parçalı ödeme, yazdırılabilir fiş. |
@@ -104,6 +106,8 @@ Yazıcıya bağlı **tek bir kasada** **Ayarlar → Mutfak fişi bu cihazdan bas
 
 ### 🖥️ Yerel sunucu
 **[Renstek Server](https://github.com/tunagirit/renstek-server)**'ı işletmedeki küçük bir sunucuya (mini PC, Raspberry Pi; Linux veya Windows) kurup uygulamayı oradan açın: veriler sunucuda saklanır, aynı Wi-Fi ağındaki tüm cihazlar değişiklikleri anında görür.
+
+İşletmenizi sunucunun **kurulum** sayfasında (`http://<sunucu>:3000/kurulum`) tasarlayın: satış noktalarını, masaları ve garsonları oradan tanımlarsınız; uygulama kurulumu kendiliğinden alır.
 
 ### ▶️ Canlı demo
 **https://tunagirit.github.io/renstek-pos/**

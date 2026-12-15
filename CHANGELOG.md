@@ -1,5 +1,15 @@
 # Değişiklik Günlüğü
 
+## [1.1.0] – 2026-12-15
+
+### Eklenenler
+- **Renstek Server kurulumu:** sunucudan açıldığında satış noktaları, alanlar, masalar ve garsonlar sunucudaki işletme kurulumundan gelir; kurulum değişince sayfa yenilemeden güncellenir. Ayarlar'da **İşletme kurulumu** kartından kurulum sayfası açılır
+- **Ek masa:** Masalar sayfasındaki **Ek masa** düğmesiyle isim (ör. "Bahçe 1") ve kişi sayısı verilerek anında yeni masa açılır; alan seçilebilir. **Geçici** masalar hesap kapanınca kendiliğinden kalkar, kalıcı olanlar aynı pencereden kaldırılır
+- Yalnızca restoran olarak kurulan işletmelerde **Odaya yaz** ve PMS bağlantısı gizlenir
+
+### Düzeltilenler
+- Masası olmayan satış noktasında doluluk oranı "%NaN" görünüyordu
+
 ## [1.0.4] – 2026-12-14
 
 ### Düzeltilenler

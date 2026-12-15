@@ -350,12 +350,14 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 </defs></svg>
 
 <!-- renstek-sync:start -->
-<script data-app="renstek-pos" data-keys="renstek-pos-v1,renstek-pms-v1">
+<script data-app="renstek-pos" data-keys="renstek-pos-v1,renstek-pms-v1" data-ro="renstek-setup-v1">
 /* =====================================================================
    RenstekSync — Renstek uygulamaları için sunucu eşitleme katmanı
    - Uygulama Renstek Server'dan açıldıysa (aynı adreste /api/health
      cevap veriyorsa) verileri sunucudan alır, değişiklikleri gönderir,
      başka cihazlardaki değişiklikleri anında uygular.
+   - data-ro ile verilen anahtarlar (ör. işletme kurulumu) yalnızca okunur:
+     sunucudan alınır, cihazdan asla gönderilmez.
    - GitHub Pages ya da dosyadan açıldıysa hiçbir şey yapmaz (demo modu).
    - Bağlantı koparsa değişiklikler tarayıcıda bekler, bağlantı gelince
      gönderilir. Aynı anda yapılan değişiklikler birleştirilir.
@@ -365,6 +367,8 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   'use strict';
   const KEYS = (document.currentScript && document.currentScript.dataset.keys || '').split(',').map(s => s.trim()).filter(Boolean);
   const APP = (document.currentScript && document.currentScript.dataset.app) || 'app';
+  const RO = (document.currentScript && document.currentScript.dataset.ro || '').split(',').map(s => s.trim()).filter(Boolean);
+  const ALL = KEYS.concat(RO);
   const META = k => '__rs_meta:' + k;
   const store = window.localStorage;
   const rawSet = Storage.prototype.setItem;
@@ -372,6 +376,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   const CLIENT = (() => { let id = sessionStorage.getItem('__rs_client'); if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('__rs_client', id); } return id; })();
   const S = { mode: 'demo', online: false, pending: new Set(), meta: {}, chain: {}, timers: {}, listeners: new Set() };
   const api = { mode: () => S.mode, online: () => S.online, onStatus: fn => S.listeners.add(fn), ready: null, flush: () => Promise.all(KEYS.map(k => queue(k))) };
+  api.ro = RO.slice();
   window.RenstekSync = api;
 
   const offlineHost = /(^|\.)github\.io$/i.test(location.hostname) || location.protocol === 'file:';
@@ -467,8 +472,21 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   }
   function retryLater(k) { S.pending.add(k); status(); clearTimeout(S.timers[k]); S.timers[k] = setTimeout(() => queue(k), 4000); }
 
+  // Salt okunur anahtar: sunucudaki hali aynen alınır; sunucuda yoksa cihazdan da silinir.
+  async function pullRO(k) {
+    let res;
+    try { res = await req('GET', `/api/docs/${encodeURIComponent(k)}`); } catch (e) { setOnline(false); return; }
+    setOnline(true);
+    if (res.status !== 200 || !res.body) return;
+    const text = res.body.data == null ? null : JSON.stringify(res.body.data);
+    S.meta[k] = { version: res.body.version || 0, snap: text }; saveMeta(k);
+    const old = rawGet.call(store, k);
+    if (text == null) { if (old != null) { store.removeItem(k); if (S.booted) window.dispatchEvent(new StorageEvent('storage', { key: k, oldValue: old, newValue: null, storageArea: store, url: location.href })); } }
+    else writeLocal(k, text);
+  }
   // Sunucudaki yeni sürümü çeker; bekleyen yerel değişiklik varsa üzerine uygular.
   async function pull(k) {
+    if (RO.includes(k)) return pullRO(k);
     let res;
     try { res = await req('GET', `/api/docs/${encodeURIComponent(k)}`); } catch (e) { setOnline(false); return; }
     setOnline(true);
@@ -488,8 +506,8 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   /* ---------- canlı olaylar ---------- */
   function listen() {
     const es = new EventSource(`/api/events?app=${encodeURIComponent(APP)}&client=${CLIENT}`);
-    es.addEventListener('hello', e => { setOnline(true); const d = JSON.parse(e.data); KEYS.forEach(k => { const s = (d.docs || []).find(x => x.key === k); if (!s || s.version !== S.meta[k].version || S.pending.has(k)) S.chain[k] = (S.chain[k] || Promise.resolve()).then(() => sync(k)).then(() => pull(k)).catch(() => {}); }); });
-    es.addEventListener('doc', e => { const d = JSON.parse(e.data); if (!KEYS.includes(d.key) || d.client === CLIENT || d.version === S.meta[d.key].version) return; S.chain[d.key] = (S.chain[d.key] || Promise.resolve()).then(() => pull(d.key)).catch(() => {}); });
+    es.addEventListener('hello', e => { setOnline(true); const d = JSON.parse(e.data); RO.forEach(k => { const s = (d.docs || []).find(x => x.key === k); if ((s ? s.version : 0) !== S.meta[k].version) S.chain[k] = (S.chain[k] || Promise.resolve()).then(() => pull(k)).catch(() => {}); }); KEYS.forEach(k => { const s = (d.docs || []).find(x => x.key === k); if (!s || s.version !== S.meta[k].version || S.pending.has(k)) S.chain[k] = (S.chain[k] || Promise.resolve()).then(() => sync(k)).then(() => pull(k)).catch(() => {}); }); });
+    es.addEventListener('doc', e => { const d = JSON.parse(e.data); if (!ALL.includes(d.key) || d.client === CLIENT || d.version === S.meta[d.key].version) return; S.chain[d.key] = (S.chain[d.key] || Promise.resolve()).then(() => pull(d.key)).catch(() => {}); });
     es.onerror = () => setOnline(false);
   }
   addEventListener('online', () => KEYS.forEach(queue));
@@ -519,8 +537,8 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
     } catch (e) {}
     if (!h || h.app !== 'renstek-server') return; // demo modu
     S.mode = 'server'; S.online = true;
-    KEYS.forEach(k => { S.meta[k] = loadMeta(k); });
-    await Promise.all(KEYS.map(k => pull(k)));
+    ALL.forEach(k => { S.meta[k] = loadMeta(k); });
+    await Promise.all(ALL.map(k => pull(k)));
     S.booted = true;
     listen(); status();
     // Açılıştan önce bekleyen yerel değişiklikleri gönder
@@ -538,13 +556,54 @@ RenstekSync.ready.then(() => {
    tarayıcıdaki Renstek PMS verisine (konaklayan misafirin
    folyosuna) işlenir.
    ========================================================= */
-const VERSION = '1.0.4';
+const VERSION = '1.1.0';
 const DATA_V = '1.0.0';   // kayıtlı veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n, c = '') => `<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
+
+/* ---------- işletme kurulumu: Renstek Server → Kurulum'da tasarlanan satış noktaları, masalar ve garsonlar ----------
+   Kurulum sunucudan salt okunur gelir (renstek-setup-v1); her cihaz POS verisine aynı şekilde uygular. */
+const SETUP_KEY = 'renstek-setup-v1';
+function readSetup() { try { const c = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null'); return c && c.done ? c : null; } catch (e) { return null; } }
+function applySetup(s) {
+  const c = readSetup(); if (!c || s.setupRev === c.rev) return false;
+  if (c.wipe && s.wipeId !== c.wipe) {   // gerçek kullanıma geçiş: demo adisyonlar ve raporlar silinir
+    s.open = {}; s.checks = []; s.seq = 1001; s.shift = Date.now(); s.wipeId = c.wipe;
+    if (c.menu === 'empty') s.prods = [];
+  }
+  const hotel = c.biz !== 'rest';
+  const outs = (c.outlets || []).map(o => ({ id: o.id, n: o.n, areas: (o.areas || []).map(a => [a.n, a.pre || '', +a.cnt || 0, +a.seats || 1, Math.max(1, +a.from || 1)]) }));
+  if ((hotel && c.roomService !== false) || !outs.length) outs.push({ id: 'rs', n: 'Oda servisi', areas: [] });
+  const gen = [];
+  outs.forEach(o => o.areas.forEach(([an, pre, cnt, seats, from]) => { for (let i = 0; i < cnt; i++) { const n = pre + (from + i); gen.push({ id: o.id + '-' + n, outlet: o.id, area: an, n, seats }); } }));
+  const ids = new Set(gen.map(t => t.id)), oids = new Set(outs.map(o => o.id));
+  // açık adisyonu olan masalar ve elle eklenen ek masalar korunur
+  s.tables = gen.concat((s.tables || []).filter(t => !ids.has(t.id) && (s.open[t.id] || (t.extra && oids.has(t.outlet)))));
+  s.outlets = outs; s.biz = c.biz; s.bizName = c.name || '';
+  s.waiters = (c.staff || []).map(p => ({ n: p.n, pin: String(p.pin || '') }));
+  if (s.waiters.length && !s.waiters.some(w => w.n === s.staff)) s.staff = s.waiters[0].n;
+  if (!outs.some(o => o.id === s.outlet)) s.outlet = outs[0].id;
+  s.setupRev = c.rev;
+  return true;
+}
+/* ek masa: kasadan ya da garson telefonundan isim ve kişi sayısıyla anında eklenir; geçici olanlar hesap kapanınca kalkar */
+function nextExtraName(s, oid) { const names = new Set(s.tables.filter(t => t.outlet === oid).map(t => t.n.toLocaleLowerCase('tr'))); let i = 1; while (names.has('e' + i)) i++; return 'E' + i; }
+function addExtraTable(s, oid, name, seats, area, temp) {
+  name = String(name || '').trim().slice(0, 24);
+  if (!name) return { err: 'Masa adını yazın' };
+  if (s.tables.some(t => t.outlet === oid && t.n.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) return { err: `"${name}" adında bir masa zaten var` };
+  const t = { id: oid + '-x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), outlet: oid, area: area || 'Ek masalar', n: name, seats: Math.max(1, Math.min(30, Math.round(+seats) || 2)), extra: true, temp: !!temp, at: Date.now() };
+  s.tables.push(t); return { t };
+}
+function pruneTemp(s) {
+  if (!s.tables || !s.tables.some(t => t.temp && !s.open[t.id])) return;
+  const gone = s.tables.filter(t => t.temp && !s.open[t.id]);
+  (s.checks || []).forEach(c => { const t = gone.find(x => x.id === c.table); if (t && !c.tn) c.tn = t.n; });   // kapanan adisyonda masa adı kalsın
+  s.tables = s.tables.filter(t => !t.temp || s.open[t.id]);
+}
 
 /* ---------- ürün seçenekleri: çeşit (zorunlu seçim) ve çıkarılabilir malzemeler ---------- */
 const PROD_OPTS = {
@@ -606,12 +665,13 @@ const mins = t => Math.max(0, Math.round((Date.now() - t) / 6e4));
 const dur = t => { const m = mins(t); return m < 60 ? m + ' dk' : Math.floor(m / 60) + ' sa ' + (m % 60) + ' dk'; };
 
 /* ---------- demo veri ---------- */
-const OUTLETS = [
+const DEF_OUTLETS = [
   { id: 'rest', n: 'Restoran', areas: [['Salon', 'S', 12, 4], ['Teras', 'T', 8, 4]] },
   { id: 'lobby', n: 'Lobi Bar', areas: [['Lobi', 'L', 10, 2]] },
   { id: 'pool', n: 'Havuz Bar', areas: [['Havuz başı', 'H', 10, 4]] },
   { id: 'rs', n: 'Oda servisi', areas: [] }
 ];
+let OUTLETS = DEF_OUTLETS;   // kurulum yapıldıysa S.outlets
 const CATS = [
   { id: 'kah', n: 'Kahvaltı', c: '#d97706', vat: 10 },
   { id: 'bas', n: 'Başlangıç', c: '#16a34a', vat: 10 },
@@ -632,7 +692,8 @@ const PRODS = [
   ['kok', 'Mojito', 620], ['kok', 'Aperol Spritz', 680], ['kok', 'Margarita', 650], ['kok', 'Piña colada', 640], ['kok', 'Gin tonik', 590], ['kok', 'Alkolsüz mojito', 340],
   ['alk', 'Fıçı bira (50 cl)', 260], ['alk', 'Şişe bira', 240], ['alk', 'Kadeh kırmızı şarap', 420], ['alk', 'Kadeh beyaz şarap', 410], ['alk', 'Rakı (tek)', 380], ['alk', 'Şişe şarap', 1650]
 ];
-const STAFF = ['Mert Aydın', 'Selin Kaya', 'Burak Demir', 'Elif Şahin', 'Can Yıldız'];
+const DEF_STAFF = ['Mert Aydın', 'Selin Kaya', 'Burak Demir', 'Elif Şahin', 'Can Yıldız'];
+let STAFF = DEF_STAFF;   // kurulum yapıldıysa S.waiters
 const NAMES = ['Ayşe Polat', 'Hans Weber', 'Laura Rossi', 'Oliver Smith', 'Marie Dubois', 'Kerem Doğan', 'Zeynep Çelik', 'Anna Schmidt', 'Burak Demir', 'Olga Ivanova'];
 
 function seed() {
@@ -671,7 +732,14 @@ if (!S.kpV) { Object.values(S.open).forEach(c => c.lines.forEach(l => { if (l.se
 const KP_KEY = 'renstek-pos-kprint';
 if (localStorage.getItem(KP_KEY) === null) localStorage.setItem(KP_KEY, S.kprint === false ? '0' : '1');
 const kpOn = () => localStorage.getItem(KP_KEY) !== '0';
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function cfgSync() {
+  OUTLETS = S.outlets && S.outlets.length ? S.outlets : DEF_OUTLETS;
+  STAFF = S.waiters && S.waiters.length ? S.waiters.map(w => w.n) : DEF_STAFF;
+  if (!OUTLETS.some(o => o.id === S.outlet)) S.outlet = OUTLETS[0].id;
+}
+if (applySetup(S)) save();
+cfgSync();
+function save() { pruneTemp(S); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const UI = { page: 'satis', cat: 'all', q: '', cur: null, selLine: null, tArea: 'all', rep: 'today', ordQ: '', prodQ: '', prodCat: 'all' };
 
 const outlet = id => OUTLETS.find(o => o.id === (id || S.outlet));
@@ -786,7 +854,7 @@ VIEWS.satis = () => {
 };
 function ckTitle(ck) {
   if (!ck) return '';
-  if (ck.table) return 'Masa ' + table(ck.table).n;
+  if (ck.table) return 'Masa ' + (table(ck.table)?.n || ck.tn || '—');
   if (ck.room) return 'Oda ' + ck.room;
   return 'Hızlı satış';
 }
@@ -831,22 +899,22 @@ VIEWS.masalar = () => {
   const areas = [...new Set(tables.map(t => t.area))];
   const open = tables.filter(t => S.open[t.id]), sum = open.reduce((a, t) => a + totals(S.open[t.id]).total, 0), covers = open.reduce((a, t) => a + S.open[t.id].covers, 0);
   return `<div class="grid g4" style="margin-bottom:18px">
-      <div class="kpi hero"><div class="k">${ic('table', 's')} Dolu masa</div><div class="v num">${open.length} / ${tables.length}</div><div class="d">%${Math.round(open.length / tables.length * 100)} doluluk</div></div>
+      <div class="kpi hero"><div class="k">${ic('table', 's')} Dolu masa</div><div class="v num">${open.length} / ${tables.length}</div><div class="d">%${tables.length ? Math.round(open.length / tables.length * 100) : 0} doluluk</div></div>
       <div class="kpi"><div class="k">${ic('user', 's')} Misafir</div><div class="v num">${covers}</div><div class="d">şu an oturan</div></div>
       <div class="kpi"><div class="k">${ic('receipt', 's')} Açık tutar</div><div class="v num">${money(sum)}</div><div class="d">tahsil edilmedi</div></div>
       <div class="kpi"><div class="k">${ic('bell', 's')} Hesap isteyen</div><div class="v num">${open.filter(t => S.open[t.id].bill).length}</div><div class="d">masa bekliyor</div></div></div>
     <div class="card"><div class="between" style="margin-bottom:16px">${areas.length > 1 ? `<div class="seg"><button class="${UI.tArea === 'all' ? 'on' : ''}" data-a="tArea" data-v="all">Tümü</button>${areas.map(a => `<button class="${UI.tArea === a ? 'on' : ''}" data-a="tArea" data-v="${a}">${a}</button>`).join('')}</div>` : '<span></span>'}
-      <div class="legend"><span><i style="background:var(--outline)"></i>Boş</span><span><i style="background:var(--primary)"></i>Açık</span><span><i style="background:var(--amber)"></i>Hesap istendi</span></div></div>
+      <div class="row" style="gap:14px"><div class="legend"><span><i style="background:var(--outline)"></i>Boş</span><span><i style="background:var(--primary)"></i>Açık</span><span><i style="background:var(--amber)"></i>Hesap istendi</span></div><button class="btn btn-tonal btn-sm" data-a="xtbl">${ic('plus', 's')} Ek masa</button></div></div>
     <div class="areas">${areas.filter(a => UI.tArea === 'all' || UI.tArea === a).map(a => `<div class="area"><h4>${a} <span class="muted" style="font-weight:500;text-transform:none;letter-spacing:0">${tables.filter(t => t.area === a && S.open[t.id]).length} / ${tables.filter(t => t.area === a).length} dolu</span></h4>
       <div class="tgrid">${tables.filter(t => t.area === a).map(t => { const c = S.open[t.id]; return c
         ? `<button class="tbl-card ${c.bill ? 'bill' : 'open'}" data-a="openTbl" data-t="${t.id}"><b>${t.n}</b><span class="st">${c.covers} kişi · ${esc(c.staff.split(' ')[0])}</span><span class="sub">${ic('clock', 'xs')} ${dur(c.opened)}</span><span class="amt num">${money(totals(c).total)}</span></button>`
-        : `<button class="tbl-card free" data-a="openTbl" data-t="${t.id}"><b>${t.n}</b><span class="st">${t.seats} kişilik</span><span class="amt muted" style="font-weight:500;font-size:12.5px">Boş</span></button>`; }).join('')}</div></div>`).join('')}</div></div>`;
+        : `<button class="tbl-card free" data-a="openTbl" data-t="${t.id}"><b>${t.n}</b><span class="st">${t.seats} kişilik${t.extra ? ' · ek' : ''}</span><span class="amt muted" style="font-weight:500;font-size:12.5px">Boş</span></button>`; }).join('')}</div></div>`).join('')}</div></div>`;
 };
 
 VIEWS.adisyonlar = () => {
   const q = UI.ordQ.trim().toLocaleLowerCase('tr');
   const today = dayKey(Date.now());
-  const list = S.checks.filter(c => dayKey(c.closed) === today).slice().reverse().filter(c => !q || [c.id, c.table ? table(c.table)?.n : '', c.room, c.staff, ...(c.pays || []).map(p => p.guest || '')].join(' ').toLocaleLowerCase('tr').includes(q));
+  const list = S.checks.filter(c => dayKey(c.closed) === today).slice().reverse().filter(c => !q || [c.id, c.table ? table(c.table)?.n || c.tn : '', c.room, c.staff, ...(c.pays || []).map(p => p.guest || '')].join(' ').toLocaleLowerCase('tr').includes(q));
   const open = Object.entries(S.open);
   return `<div class="grid" style="gap:18px">
     <div class="card"><h3>${ic('clock', 's')} Açık adisyonlar <span class="tag t-mute">${open.length}</span></h3>
@@ -923,12 +991,15 @@ VIEWS.ayarlar = () => {
         <div class="tf" style="padding:6px 10px;width:90px"><input type="number" min="0" max="25" data-in="service" value="${S.service}"></div></div>
       <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Mutfak fişi bu cihazdan basılsın</b><div class="muted" style="font-size:12.5px">Kasadan ve garson telefonundan (POSM) gönderilen siparişler çeşit, çıkarılan malzeme ve notlarla bu cihazın yazıcısından basılır. Yazıcıya bağlı tek bir kasada açık tutun.</div></div><button class="switch${kpOn() ? ' on' : ''}" data-a="kprint" aria-label="Mutfak fişi"></button></div>
       <div class="between" style="padding:8px 0;border-top:var(--border)"><div><b style="font-weight:550">Garsonlar</b><div class="muted" style="font-size:12.5px">${STAFF.join(', ')}</div></div></div></div>
-    <div class="card"><h3>${ic('hotel', 's')} Renstek PMS bağlantısı</h3>
+    ${RenstekSync.mode() === 'server' ? `<div class="card"><h3>${ic('set', 's')} İşletme kurulumu</h3>
+      <p class="muted" style="font-size:12.5px;margin:0 0 12px">${S.setupRev ? `Satış noktaları, masalar ve garsonlar sunucudaki kurulumdan gelir${S.bizName ? ' · <b>' + esc(S.bizName) + '</b>' : ''}. Gün içinde ek masayı Masalar sayfasından ekleyebilirsiniz.` : 'Sunucu kurulum modunda. İşletmenizi (satış noktaları, masalar, garsonlar) kurulum sayfasından tasarlayın; o zamana kadar demo veriler görünür.'}</p>
+      <a class="btn btn-tonal" href="/kurulum" target="_blank" rel="noopener">${ic('set', 's')} Kurulumu aç</a></div>` : ''}
+    ${S.biz === 'rest' ? '' : `    <div class="card"><h3>${ic('hotel', 's')} Renstek PMS bağlantısı</h3>
       <div class="row" style="margin-bottom:10px">${ih.live ? '<span class="tag t-ok">Bağlı</span>' : '<span class="tag t-amb">PMS verisi yok</span>'}<span class="muted" style="font-size:12.5px">${ih.live ? ih.list.length + ' konaklayan misafir' : 'Demo misafirler kullanılıyor'}</span></div>
       <p class="muted" style="font-size:12.5px;margin:0 0 12px">“Odaya yaz” ile alınan ödemeler, aynı tarayıcıda açılan Renstek PMS'teki misafirin rezervasyonuna ekstra harcama olarak işlenir ve çıkışta bakiyeye yansır.${ih.live ? '' : ' Bağlantı için önce Renstek PMS’i bu tarayıcıda bir kez açın.'}</p>
-      <a class="btn btn-tonal" href="../renstek-pms/">${ic('hotel', 's')} Renstek PMS'i aç</a></div>
+      <a class="btn btn-tonal" href="../renstek-pms/">${ic('hotel', 's')} Renstek PMS'i aç</a></div>`}
     <div class="card"><h3>${ic('phone', 's')} Renstek POSM · garson mobil</h3>
-      <p class="muted" style="font-size:12.5px;margin:0 0 12px">Garsonlar siparişi telefondan alır. Telefondan açılan masalar ve mutfağa gönderilen ürünler bu kasada anında görünür; ödeme kasada alınır. Demo PIN: 1234.</p>
+      <p class="muted" style="font-size:12.5px;margin:0 0 12px">Garsonlar siparişi telefondan alır. Telefondan açılan masalar ve mutfağa gönderilen ürünler bu kasada anında görünür; ödeme kasada alınır.${S.waiters && S.waiters.length ? ' Garsonlar kurulumdaki PIN ile girer.' : ' Demo PIN: 1234.'}</p>
       <a class="btn btn-tonal" href="../renstek-posm/">${ic('phone', 's')} Renstek POSM'i aç</a></div>
     <div class="card"><h3>${ic('receipt', 's')} Veri</h3>
       <div class="row"><button class="btn btn-tonal" data-a="export">Dışa aktar (JSON)</button><button class="btn btn-err" data-a="reset">Demo veriye sıfırla</button></div>
@@ -949,7 +1020,7 @@ function payDlg() {
     <div class="sec"><div class="st">Ödeme yöntemi</div><div class="methods">
       <button class="method${P.m === 'cash' ? ' on' : ''}" data-a="pm" data-m="cash">${ic('cash')} Nakit</button>
       <button class="method${P.m === 'card' ? ' on' : ''}" data-a="pm" data-m="card">${ic('card')} Kredi kartı</button>
-      <button class="method${P.m === 'room' ? ' on' : ''}" data-a="pm" data-m="room">${ic('bed')} Odaya yaz</button></div></div>
+      ${S.biz === 'rest' ? '' : `<button class="method${P.m === 'room' ? ' on' : ''}" data-a="pm" data-m="room">${ic('bed')} Odaya yaz</button>`}</div></div>
     <div class="sec"><div class="between"><div class="st" style="margin:0">Alınacak tutar</div>
       <div class="row" style="gap:4px"><span class="muted" style="font-size:12px">Eşit böl:</span>${[1, 2, 3, 4].map(n => `<button class="btn btn-tonal btn-sm" style="min-width:32px;padding:0 8px" data-a="split" data-n="${n}">${n === 1 ? 'Tamamı' : '1/' + n}</button>`).join('')}</div></div>
       <div class="tf" style="margin-top:8px"><label>Tutar (₺)</label><input type="number" min="0" step="0.01" data-in="payAmt" value="${P.amt}"></div>
@@ -998,8 +1069,32 @@ function kitchenPrint() {
 }
 const kitchenQueue = () => { clearTimeout(kpTimer); kpTimer = setTimeout(kitchenPrint, 400); };
 
+/* ek masa penceresi */
+function xtblHtml() {
+  const o = outlet(), X = UI.xt;
+  const areas = [...new Set(S.tables.filter(t => t.outlet === o.id && !t.extra).map(t => t.area)), 'Ek masalar'];
+  const perm = S.tables.filter(t => t.outlet === o.id && t.extra && !t.temp);
+  return `<div class="dh"><h2 style="flex:1">Ek masa · ${esc(o.n)}</h2><button class="ibtn" data-a="close">${ic('x')}</button></div>
+    <div class="grid g2" style="gap:10px"><div class="tf"><label>Masa adı / numarası</label><input id="xtN" value="${esc(X.n)}" maxlength="24" autocomplete="off"></div>
+      <div class="tf"><label>Kişi sayısı</label><input id="xtS" type="number" min="1" max="30" value="${X.seats}"></div></div>
+    <div style="margin-top:14px"><div class="muted" style="font-size:12.5px;margin-bottom:6px">Alan</div><div class="row">${areas.map(a => `<button class="btn btn-sm ${X.area === a ? 'btn-filled' : 'btn-tonal'}" data-a="xtArea" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
+    <div class="between" style="margin-top:16px;gap:12px"><div><b style="font-weight:550">Geçici masa</b><div class="muted" style="font-size:12.5px">${X.temp ? 'Hesap kapanınca masa kendiliğinden kalkar' : 'Masa kalıcı olur; işiniz bitince buradan kaldırabilirsiniz'}</div></div><button class="switch${X.temp ? ' on' : ''}" data-a="xtTemp" aria-label="Geçici masa"></button></div>
+    ${perm.length ? `<div style="margin-top:16px;padding-top:12px;border-top:var(--border)"><div class="muted" style="font-size:12.5px;margin-bottom:6px">Kalıcı ek masalar</div><div class="row">${perm.map(t => `<span class="tag t-mute" style="gap:4px">${esc(t.n)} · ${t.seats} kişi${S.open[t.id] ? ' · açık' : `<button class="ibtn" style="width:22px;height:22px" data-a="xtDel" data-t="${t.id}" title="Kaldır">${ic('x', 'xs')}</button>`}</span>`).join('')}</div></div>` : ''}
+    <div class="dfoot"><button class="btn btn-tonal" data-a="close">Vazgeç</button><button class="btn btn-filled" data-a="xtAdd">${ic('plus', 's')} Ekle ve aç</button></div>`;
+}
+const xtKeep = () => { if ($('#xtN')) { UI.xt.n = $('#xtN').value; UI.xt.seats = $('#xtS').value; } };
+
 /* ---------- işlemler ---------- */
 const A = {
+  xtbl: () => { const o = outlet(); UI.xt = { n: nextExtraName(S, o.id), seats: 4, area: UI.tArea !== 'all' && S.tables.some(t => t.outlet === o.id && t.area === UI.tArea) ? UI.tArea : 'Ek masalar', temp: true }; openDlg(xtblHtml()); setTimeout(() => { const i = $('#xtN'); if (i) { i.focus(); i.select(); } }, 50); },
+  xtArea: t => { xtKeep(); UI.xt.area = t.dataset.v; openDlg(xtblHtml()); },
+  xtTemp: () => { xtKeep(); UI.xt.temp = !UI.xt.temp; openDlg(xtblHtml()); },
+  xtDel: t => { xtKeep(); const tb = table(t.dataset.t); if (!tb || S.open[tb.id]) return; S.tables = S.tables.filter(x => x.id !== tb.id); save(); render(); openDlg(xtblHtml()); toast(tb.n + ' kaldırıldı'); },
+  xtAdd: () => {
+    xtKeep(); const o = outlet(), r = addExtraTable(S, o.id, UI.xt.n, UI.xt.seats, UI.xt.area, UI.xt.temp);
+    if (r.err) { toast(r.err); return; }
+    closeDlg(); toast(`${r.t.n} eklendi${r.t.temp ? ' · hesap kapanınca kalkar' : ''}`); A.openTbl({ dataset: { t: r.t.id } });
+  },
   go: t => go(t.dataset.p),
   outlet: t => { S.outlet = t.dataset.o; UI.cur = null; UI.selLine = null; UI.tArea = 'all'; save(); render(); },
   theme: () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); render(); },
@@ -1113,7 +1208,7 @@ const A = {
   zrep: () => repDlg(true),
   doZ: () => { S.shift = Date.now(); save(); closeDlg(); UI.rep = 'shift'; render(); toast('Gün sonu alındı · yeni vardiya başladı'); },
   export: () => { const b = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'renstek-pos-' + dayKey(Date.now()) + '.json'; a.click(); },
-  reset: () => { if (!confirm('Tüm POS verisi demo veriyle değiştirilsin mi?')) return; const th = S.theme; S = seed(); S.theme = th; save(); UI.cur = null; render(); toast('Demo veri yüklendi'); }
+  reset: () => { if (!confirm('Tüm POS verisi demo veriyle değiştirilsin mi?')) return; const th = S.theme; S = seed(); S.theme = th; applySetup(S); cfgSync(); save(); UI.cur = null; render(); toast('Demo veri yüklendi'); }
 };
 function repDlg(z) {
   const d = repData(z ? 'shift' : UI.rep), html = `<div class="receipt"><div class="c"><b>${z ? 'Z RAPORU — GÜN SONU' : 'X RAPORU'}</b><br>Renstek Grand Resort</div><hr>
@@ -1160,8 +1255,11 @@ addEventListener('hashchange', () => { const p = location.hash.slice(1); if (p !
 
 /* ---------- canlı eşitleme (POSM / diğer sekmeler) ---------- */
 addEventListener('storage', e => {
+  if (e.key === SETUP_KEY) { if (applySetup(S)) { save(); cfgSync(); render(); toast('İşletme kurulumu güncellendi'); } return; }
   if (e.key !== KEY || !e.newValue) return;
   try { S = JSON.parse(e.newValue); } catch (x) { return; }
+  if (applySetup(S)) save();
+  cfgSync();
   applyTheme(); if (!$('#scrim').classList.contains('open') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) render();
   kitchenQueue();   // garson telefonundan gelen siparişler
 });
