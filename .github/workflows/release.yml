@@ -1,5 +1,5 @@
 # CHANGELOG.md'deki her sürüm için GitHub Release oluşturur (yoksa)
-# ve son sürüme cihaz uygulamasını (native/, Tauri) derleyip ekler.
+# ve son sürüme masaüstü uygulamalarını (native/, Tauri: Windows, macOS, Linux) derleyip ekler.
 # Release, o sürümün son commit'ine etiketlenir; notlar CHANGELOG'daki bölümden alınır.
 name: Release
 
@@ -89,3 +89,69 @@ jobs:
           out="renstek-pos-$ver-setup.exe"
           cp src-tauri/target/release/bundle/nsis/*-setup.exe "$out"
           gh release upload "v$ver" "$out" --clobber
+
+  # macOS (Apple Silicon + Intel, tek .dmg) → release'e eklenir
+  macos:
+    needs: release
+    if: needs.release.outputs.need == 'true'
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/src-tauri
+      - run: npm ci
+      - name: Derle
+        run: npx tauri build --target universal-apple-darwin --bundles dmg --config "{\"version\":\"${{ needs.release.outputs.ver }}\"}"
+      - name: Release'e yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver="${{ needs.release.outputs.ver }}"
+          out="renstek-pos-$ver-macos.dmg"
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "$out"
+          gh release upload "v$ver" "$out" --clobber
+
+  # Linux (x64): AppImage (kendiliğinden güncellenir) + deb → release'e eklenir
+  linux:
+    needs: release
+    if: needs.release.outputs.need == 'true'
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sistem paketleri
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libwebkit2gtk-4.1-dev build-essential file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/src-tauri
+      - run: npm ci
+      - name: Derle
+        run: npx tauri build --bundles appimage,deb --config "{\"version\":\"${{ needs.release.outputs.ver }}\"}"
+      - name: Release'e yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver="${{ needs.release.outputs.ver }}"
+          cp src-tauri/target/release/bundle/appimage/*.AppImage "renstek-pos-$ver-linux.AppImage"
+          cp src-tauri/target/release/bundle/deb/*.deb "renstek-pos-$ver-linux.deb"
+          gh release upload "v$ver" "renstek-pos-$ver-linux.AppImage" "renstek-pos-$ver-linux.deb" --clobber

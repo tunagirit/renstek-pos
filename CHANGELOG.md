@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü
 
+## [1.4.0] – 2026-12-15
+
+### Eklenenler
+- **macOS ve Linux uygulamaları:** Renstek POS artık Windows'un yanında macOS (`renstek-pos-<sürüm>-macos.dmg`, Apple Silicon ve Intel) ve Linux (`-linux.AppImage`, `-linux.deb`) için de kurulur. Hepsi sunucunun ana sayfasındaki **Cihaz uygulamaları** bölümünden indirilir; macOS ve Linux (AppImage) uygulaması da **Yeni sürüm bulundu** deyip kendini günceller
+
 ## [1.3.1] – 2026-12-15
 
 ### Eklenenler

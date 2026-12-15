@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-pos/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v1.3.1-455a64?style=for-the-badge" alt="v1.3.1">
+  <img src="https://img.shields.io/badge/version-v1.4.0-455a64?style=for-the-badge" alt="v1.4.0">
 </p>
 
 <p align="center">
@@ -58,7 +58,7 @@ The demo opens with sample tables, open checks and today's sales. Data stays in 
 </p>
 
 ### 📲 Install as an app
-**Windows app (EXE):** download `renstek-pos-<version>-setup.exe` from the Renstek Server home page (*Cihaz uygulamaları*) or from [Releases](https://github.com/tunagirit/renstek-pos/releases/latest) and install it. On first start the app finds the server on the network by itself (*Ağda ara*) or you type its IP address; the **Sunucu** button at the top changes it later.
+**Desktop app (Windows, macOS, Linux):** download `renstek-pos-<version>-setup.exe` (Windows), `-macos.dmg` (macOS) or `-linux.AppImage` / `-linux.deb` (Linux) from the Renstek Server home page (*Cihaz uygulamaları*) or from [Releases](https://github.com/tunagirit/renstek-pos/releases/latest) and install it (macOS: the first time, right-click the app → **Open**). On first start the app finds the server on the network by itself (*Ağda ara*) or you type its IP address; the **Sunucu** button at the top changes it later.
 
 **Without installing:** Open it in **Chrome or Edge** and click the install icon in the address bar (or **Yükle** at the top): Renstek POS opens in its own window, like a desktop app.
 
@@ -101,7 +101,7 @@ Demo; örnek masalar, açık adisyonlar ve günün satışlarıyla açılır. Ve
 - Stok ve reçete takibi
 
 ### 📲 Uygulama olarak yükleme
-**Windows uygulaması (EXE):** `renstek-pos-<sürüm>-setup.exe` dosyasını Renstek Server ana sayfasından (*Cihaz uygulamaları*) ya da [Releases](https://github.com/tunagirit/renstek-pos/releases/latest) sayfasından indirip kurun. İlk açılışta uygulama sunucuyu ağda kendisi bulur (*Ağda ara*) ya da IP adresini yazarsınız; sonradan üstteki **Sunucu** düğmesiyle değiştirilir.
+**Masaüstü uygulaması (Windows, macOS, Linux):** `renstek-pos-<sürüm>-setup.exe` (Windows), `-macos.dmg` (macOS) ya da `-linux.AppImage` / `-linux.deb` (Linux) dosyasını Renstek Server ana sayfasından (*Cihaz uygulamaları*) ya da [Releases](https://github.com/tunagirit/renstek-pos/releases/latest) sayfasından indirip kurun (macOS'ta ilk seferde uygulamaya sağ tıklayıp **Aç** deyin). İlk açılışta uygulama sunucuyu ağda kendisi bulur (*Ağda ara*) ya da IP adresini yazarsınız; sonradan üstteki **Sunucu** düğmesiyle değiştirilir.
 
 **Kurmadan:** **Chrome ya da Edge** ile açın, adres çubuğundaki yükle simgesine (veya üstteki **Yükle** düğmesine) tıklayın: Renstek POS masaüstü uygulaması gibi kendi penceresinde açılır.
 
