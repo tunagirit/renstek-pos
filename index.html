@@ -577,7 +577,7 @@ RenstekSync.ready.then(() => {
    tarayıcıdaki Renstek PMS verisine (konaklayan misafirin
    folyosuna) işlenir.
    ========================================================= */
-const VERSION = '1.4.1';
+const VERSION = '1.1.0';
 const DATA_V = '1.0.0';   // kayıtlı veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -789,7 +789,7 @@ let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
 if (!S || S.v !== DATA_V) S = seed();
 if (!S.optsV) { applyProdOpts(S.prods); S.optsV = 1; save(); }   // v1.0.2: hazır çeşit / malzeme seçenekleri
-if (S.optsV < 2) { applyPor(S.prods); S.optsV = 2; save(); }   // v1.3.0: yemeklerde porsiyon seçimi
+if (S.optsV < 2) { applyPor(S.prods); S.optsV = 2; save(); }   // v1.0.7: yemeklerde porsiyon seçimi
 if (!S.kpV) { Object.values(S.open).forEach(c => c.lines.forEach(l => { if (l.sent) l.kp = true; })); S.kpV = 1; save(); }   // v1.0.3: eski siparişler yeniden basılmasın
 /* mutfak yazıcısı bu cihaz mı? — cihaza özel ayar, sunucuyla eşitlenmez */
 const KP_KEY = 'renstek-pos-kprint';

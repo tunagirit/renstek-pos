@@ -1,24 +1,26 @@
 # Değişiklik Günlüğü
 
-## [1.4.1] – 2026-12-15
+## [1.1.0] – 2026-12-15
+
+> Sürüm numaraları baştan sıralı hale getirildi (1.0.0 → 1.0.9 → 1.1.0 …). Bu sürüm önce v1.4.1 olarak yayımlanmıştı.
 
 ### Eklenenler
 - **Yeni sürüm bildirimi her cihazda:** Renstek Server güncellenince açık ekranlarda (tarayıcı, ana ekran uygulaması, iPhone/iPad dahil) "Yeni sürüm yüklendi · **Yenile**" bildirimi çıkar; uzun süre açık kalan kasa ve telefonlar da yeni sürüme geçer
 - Windows, macOS ve Linux uygulamasında sunucuda yeni kurulum dosyası varsa "**Güncelle**" bildirimi; uygulama kendini günceller
 - **macOS:** güncelleme artık uygulamanın içinden kurulur; disk görüntüsünü açıp sürüklemek gerekmez
 - **Linux (deb):** güncelleme sistemin yönetici şifresi penceresiyle uygulamanın içinden kurulur
-## [1.4.0] – 2026-12-15
+## [1.0.9] – 2026-12-15
 
 ### Eklenenler
 - **macOS ve Linux uygulamaları:** Renstek POS artık Windows'un yanında macOS (`renstek-pos-<sürüm>-macos.dmg`, Apple Silicon ve Intel) ve Linux (`-linux.AppImage`, `-linux.deb`) için de kurulur. Hepsi sunucunun ana sayfasındaki **Cihaz uygulamaları** bölümünden indirilir; macOS ve Linux (AppImage) uygulaması da **Yeni sürüm bulundu** deyip kendini günceller
 
-## [1.3.1] – 2026-12-15
+## [1.0.8] – 2026-12-15
 
 ### Eklenenler
 - **Uygulama içinden güncelleme:** sunucuya yeni sürüm gelince (sunucuda `update.sh`) uygulama açılışta **Yeni sürüm bulundu** der; **Güncelle** ile yeni kurulum indirilir, kendiliğinden kurulur ve Renstek POS yeniden açılır. Uygulama açıkken de yarım saatte bir denetlenir, üstte bildirim çıkar
 - **Sunucu** → **Güncellemeleri kontrol et**
 
-## [1.3.0] – 2026-12-15
+## [1.0.7] – 2026-12-15
 
 ### Eklenenler
 - **Porsiyon:** ana yemek, başlangıç ve kahvaltı ürünleri **yarım, 1,5 ve 2 porsiyon** satılabilir. Satırdaki **½ Porsiyon** düğmesiyle seçilir, fiyat porsiyona göre hesaplanır; birden fazla adetli satırda yalnızca 1 adedin porsiyonu değiştirilebilir. Porsiyon mutfak fişinde ve fişte yazar, işlem kayıtlarına işlenir
@@ -26,7 +28,7 @@
 - **Windows uygulaması:** `renstek-pos-<sürüm>-setup.exe` ile Renstek POS kendi uygulaması olarak kurulur (Rust/Tauri). İlk açılışta sunucu ağda otomatik aranır ya da IP adresi yazılır; adres saklanır, sonraki açılışlarda doğrudan bağlanır. Dosya Renstek Server ana sayfasındaki **Cihaz uygulamaları** bölümünden indirilebilir
 - Uygulamanın içinde üstte **Sunucu** düğmesi: bağlı sunucuyu değiştirir
 
-## [1.2.0] – 2026-12-15
+## [1.0.6] – 2026-12-15
 
 ### Eklenenler
 - **Kişilere yazma:** adisyondaki **Kişilere ayır** ile isim eklenir (ya da kişi sayısı kadar "Kişi 1, Kişi 2…" oluşturulur). Seçili kişiye dokununca yeni ürünler o kişiye yazılır; var olan bir ürün **Kişi** düğmesiyle başka kişiye aktarılır, birden fazla adetli üründe yalnızca 1 adedi ayrılabilir. Kişiye yazılmayan ürünler ortaktır
@@ -34,7 +36,7 @@
 - **Eşit böl:** hesap istenen sayıda kişiye eşit bölünür; kaçıncı payın ödendiği görünür, son pay kalanın tamamıdır
 - Ara hesap ve fişte ürünler kişilere göre gruplanır; mutfak fişinde ürünün kime ait olduğu yazar
 
-## [1.1.0] – 2026-12-15
+## [1.0.5] – 2026-12-15
 
 ### Eklenenler
 - **Renstek Server kurulumu:** sunucudan açıldığında satış noktaları, alanlar, masalar ve garsonlar sunucudaki işletme kurulumundan gelir; kurulum değişince sayfa yenilemeden güncellenir. Ayarlar'da **İşletme kurulumu** kartından kurulum sayfası açılır
