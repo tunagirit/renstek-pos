@@ -195,6 +195,26 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .t-sum .big{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;padding-top:8px;border-top:var(--border)}
 .t-sum .big span{font-size:13px;font-weight:600}
 .t-sum .big b{font-size:26px;font-weight:650;letter-spacing:-.025em}
+.pbar{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:var(--border);scrollbar-width:thin;align-items:center}
+.pchip{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--outline);background:var(--surface);cursor:pointer;font:inherit;font-size:12px;font-weight:550;color:var(--on-surface-v);white-space:nowrap;display:inline-flex;align-items:center;gap:5px;flex:none}
+.pchip:hover{color:var(--on-surface)}
+.pchip.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.pchip small{font-size:11px;opacity:.8;font-weight:500}
+.pchip.add{border-style:dashed}
+.who{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:4px;background:var(--primary-container);color:var(--on-primary-container);font-size:11px;font-weight:600;white-space:nowrap}
+.ppl{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pp{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;border:1.5px solid var(--outline-v);background:var(--surface);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pp:hover{border-color:var(--outline)}
+.pp.on{border-color:var(--primary);background:var(--primary-container);color:var(--on-primary-container)}
+.pp.done{opacity:.6;cursor:default}
+.pp .av{width:30px;height:30px;border-radius:50%;background:var(--s-high);display:grid;place-items:center;font-weight:650;font-size:12px;flex:none}
+.pp.on .av{background:var(--primary);color:var(--on-primary)}
+.pp .t{flex:1;min-width:0}.pp .t b{display:block;font-size:13.5px;font-weight:600}
+.pp .t span{display:block;font-size:11.5px;color:var(--on-surface-v);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp .r{text-align:right;flex:none}.pp .r b{display:block;font-size:14px;font-weight:650}.pp .r span{font-size:11px;color:var(--success);font-weight:600}
+.prow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--surface);border:var(--border);margin-top:6px;font-size:14px}
+.prow b{flex:1;font-weight:550}
+.pin{flex:1;min-width:0;height:42px;border-radius:10px;border:1px solid var(--outline);background:var(--surface);color:inherit;font:inherit;font-size:15px;padding:0 12px}
 .t-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 16px}
 .t-act .pay{grid-column:1/-1}
 
@@ -556,7 +576,7 @@ RenstekSync.ready.then(() => {
    tarayıcıdaki Renstek PMS verisine (konaklayan misafirin
    folyosuna) işlenir.
    ========================================================= */
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const DATA_V = '1.0.0';   // kayıtlı veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -627,7 +647,39 @@ const siz = w => { const s = String(w).trim().toLocaleLowerCase('tr'), m = s.mat
 const capTr = s => s ? s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) : s;
 const rmText = l => l.rm && l.rm.length ? capTr(l.rm.map(siz).join(', ')) : '';
 const modsText = l => [l.v && l.v.length ? l.v.join(', ') : '', rmText(l)].filter(Boolean).join(' · ');
-const plainLine = (l, p, v) => l.pid === p.id && !l.sent && !l.note && !(l.rm && l.rm.length) && (l.v || []).join('|') === (v || []).join('|');
+const plainLine = (l, p, v, w) => l.pid === p.id && !l.sent && !l.note && !(l.rm && l.rm.length) && (l.v || []).join('|') === (v || []).join('|') && (l.who || null) === (w || null);
+/* ---------- kişiye göre hesap: ck.people = isimler, satır l.who = kişi (yoksa ortak) ---------- */
+const people = ck => ck.people || [];
+const whoOf = (ck, l) => l.who && people(ck).includes(l.who) ? l.who : null;
+const sameWho = (ck, l, w) => whoOf(ck, l) === (w || null);
+/* kişinin payı: kendi ürünleri + ortak ürünlerin eşit payı; indirim ve servis oranlı yansır */
+function shareOf(ck, who) {
+  const t = totals(ck), ps = people(ck); if (!t.gross || !ps.length) return 0;
+  let own = 0, shared = 0;
+  ck.lines.forEach(l => { const v = l.price * l.qty, w = whoOf(ck, l); if (!w) shared += v; else if (w === who) own += v; });
+  return r2((own + shared / ps.length) * t.total / t.gross);
+}
+const paidBy = (ck, who) => r2((ck.pays || []).filter(p => p.who === who).reduce((a, p) => a + p.amt, 0));
+/* kişinin kalan borcu; son ödeyecek kişi kuruş farkı dahil kalanın tamamını öder */
+function dueOf(ck, who) {
+  const rest = r2(totals(ck).total - (ck.pays || []).reduce((a, p) => a + p.amt, 0));
+  const open = people(ck).filter(p => shareOf(ck, p) - paidBy(ck, p) > 0.009);
+  if (open.length === 1 && open[0] === who) return Math.max(0, rest);
+  return Math.max(0, Math.min(rest, r2(shareOf(ck, who) - paidBy(ck, who))));
+}
+function addPerson(ck, name) {
+  const ps = ck.people = ck.people || []; name = (name || '').trim().slice(0, 20);
+  if (!name) { let i = ps.length + 1; while (ps.includes('Kişi ' + i)) i++; name = 'Kişi ' + i; }
+  if (ps.some(p => p.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) return null;
+  ps.push(name); return name;
+}
+function delPerson(ck, name) { ck.people = people(ck).filter(p => p !== name); ck.lines.forEach(l => { if (l.who === name) delete l.who; }); if (!ck.people.length) delete ck.people; }
+/* satırı kişiye yaz; 'one' ise yalnızca 1 adedi ayrı satır olarak */
+function assignLine(ck, i, who, one) {
+  const l = ck.lines[i]; if (!l) return;
+  if (one && l.qty > 1) { l.qty--; const n = { ...l, qty: 1 }; if (who) n.who = who; else delete n.who; ck.lines.splice(i + 1, 0, n); return; }
+  if (who) l.who = who; else delete l.who;
+}
 
 /* ortada açılan, arkası bulanık pencere */
 function pop(html) { $('#pop').innerHTML = html; $('#popw').classList.add('open'); }
@@ -827,10 +879,13 @@ function ensureCheck() {
   let ck = cur(); if (ck) return ck;
   return newCheck();
 }
+/* yeni ürünlerin yazılacağı kişi (adisyona göre) */
+const actWho = ck => ck && UI.who && UI.who.ck === ck.id && people(ck).includes(UI.who.n) ? UI.who.n : null;
+const ini = n => { const w = n.trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : n.trim().slice(0, 2)).toLocaleUpperCase('tr'); };
 function addLine(p, v) {
-  const ck = ensureCheck(), ex = ck.lines.find(l => plainLine(l, p, v));
+  const ck = ensureCheck(), w = actWho(ck), ex = ck.lines.find(l => plainLine(l, p, v, w));
   if (ex) { ex.qty++; UI.selLine = ck.lines.indexOf(ex); }
-  else { const l = { pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1, note: '', sent: false }; if (v && v.length) l.v = v; ck.lines.push(l); UI.selLine = ck.lines.length - 1; UI.scrollEnd = true; }
+  else { const l = { pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1, note: '', sent: false }; if (v && v.length) l.v = v; if (w) l.who = w; ck.lines.push(l); UI.selLine = ck.lines.length - 1; UI.scrollEnd = true; }
   ck.bill = false; save(); render();
 }
 function keyOf(ck) { return Object.keys(S.open).find(k => S.open[k] === ck); }
@@ -858,6 +913,29 @@ function ckTitle(ck) {
   if (ck.room) return 'Oda ' + ck.room;
   return 'Hızlı satış';
 }
+function pbarHtml(ck) {
+  const ps = people(ck), w = actWho(ck);
+  if (!ps.length) return `<div class="pbar"><span class="muted" style="font-size:12px">Tek hesap</span><span class="spacer"></span><button class="pchip add" data-a="peoplePop">${ic('user', 'xs')} Kişilere ayır</button></div>`;
+  return `<div class="pbar" title="Yeni ürünler seçili kişiye yazılır"><button class="pchip${w ? '' : ' on'}" data-a="actWho" data-i="-1">Ortak</button>
+    ${ps.map((p, i) => `<button class="pchip${w === p ? ' on' : ''}" data-a="actWho" data-i="${i}">${esc(p)} <small class="num">${money(shareOf(ck, p))}</small></button>`).join('')}
+    <button class="pchip add" data-a="peoplePop" title="Kişileri düzenle">${ic('plus', 'xs')}</button></div>`;
+}
+function peoplePopHtml(ck) {
+  const ps = people(ck);
+  return `<div class="ph"><div style="flex:1;min-width:0"><h2>Kişiler</h2><div class="sub">Ürünleri isimle kişilere yazın; ödemede kişi kişi alın</div></div><button class="ibtn" data-a="closePop" aria-label="Kapat">${ic('x')}</button></div>
+    <div class="row" style="margin-top:14px;flex-wrap:nowrap"><input class="pin" id="pName" placeholder="İsim (boş: Kişi ${ps.length + 1})" maxlength="20" autocomplete="off"><button class="btn btn-filled" data-a="pAdd">${ic('plus', 's')} Ekle</button></div>
+    ${!ps.length && ck.covers > 1 ? `<button class="btn btn-tonal pbtn" data-a="pCovers">${ck.covers} kişiyi oluştur (Kişi 1–${ck.covers})</button>` : ''}
+    <div style="margin-top:8px">${ps.map((p, i) => { const n = ck.lines.filter(l => whoOf(ck, l) === p).reduce((a, l) => a + l.qty, 0); return `<div class="prow"><b>${esc(p)}</b><span class="muted num" style="font-size:12.5px">${n} ürün · ${money2(shareOf(ck, p))}</span><button class="ibtn" data-a="pDel" data-i="${i}" title="Kişiyi kaldır (ürünleri ortak olur)">${ic('trash', 's')}</button></div>`; }).join('')}</div>
+    ${ps.length ? '<p class="muted" style="font-size:12px;margin:10px 0 0">Kişiye yazılmayan ürünler ortaktır ve kişilere eşit bölünür.</p>' : ''}
+    <div class="pacts"><button class="btn btn-filled" data-a="closePop">Tamam</button></div>`;
+}
+function whoPopHtml(ck, i, one) {
+  const l = ck.lines[i], w = whoOf(ck, l);
+  return `<div class="ph"><div style="flex:1;min-width:0"><h2>${esc(l.n)}</h2><div class="sub">Kime yazılsın?</div></div><button class="ibtn" data-a="closePop" aria-label="Kapat">${ic('x')}</button></div>
+    ${l.qty > 1 ? `<div class="pseg"><button class="${one ? 'on' : ''}" data-a="whoOne" data-v="1">Yalnızca 1 adedi</button><button class="${one ? '' : 'on'}" data-a="whoOne" data-v="0">${l.qty} adedin hepsi</button></div>` : ''}
+    <div class="optg"><button class="optb${w ? '' : ' on'}" data-a="whoSet" data-i="-1">Ortak</button>${people(ck).map((p, k) => `<button class="optb${w === p ? ' on' : ''}" data-a="whoSet" data-i="${k}">${esc(p)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input class="pin" id="pName" placeholder="Yeni kişi adı" maxlength="20" autocomplete="off"><button class="btn btn-tonal" data-a="whoNew">${ic('plus', 's')} Yeni kişiye yaz</button></div>`;
+}
 function ticketHtml(ck) {
   const o = outlet();
   if (!ck) return `<aside class="ticket"><div class="t-head"><div class="ttl"><b>Yeni adisyon</b></div><div class="meta">${o.n} · ürüne dokunarak hızlı satış başlatın</div></div>
@@ -868,11 +946,12 @@ function ticketHtml(ck) {
     <div class="t-head"><div class="ttl"><b>${ckTitle(ck)}</b>${ck.bill ? '<span class="tag t-amb">Hesap istendi</span>' : ''}<span class="spacer"></span>
       <button class="ibtn" data-a="ckMenu" title="Adisyon işlemleri">${ic('set', 's')}</button><button class="ibtn" data-a="park" title="Adisyonu beklet">${ic('x', 's')}</button></div>
       <div class="meta">${ck.id} · ${esc(ck.staff)} · ${ck.covers} kişi · ${hm(ck.opened)} (${dur(ck.opened)})${ck.guest ? ' · ' + esc(ck.guest) : ''}</div></div>
+    ${pbarHtml(ck)}
     <div class="t-lines">${ck.lines.length ? ck.lines.map((l, i) => `<div class="line${UI.selLine === i ? ' on' : ''}" data-a="selLine" data-i="${i}">
         <div class="n"><em class="num">${l.qty}×</em>${esc(l.n)}</div><div class="a num">${money(l.price * l.qty)}</div>
-        <div class="s"><span class="dot${l.sent ? ' ok' : ''}"></span>${l.sent ? 'Mutfağa gitti' : 'Gönderilmedi'}${l.by ? ' · ' + ic('phone', 'xs') + ' ' + esc(l.by.split(' ')[0]) : ''}${modsText(l) ? ' · <span class="mods">' + esc(modsText(l)) + '</span>' : ''}${l.note ? ' · <i>' + esc(l.note) + '</i>' : ''}</div>
+        <div class="s"><span class="dot${l.sent ? ' ok' : ''}"></span>${whoOf(ck, l) ? '<span class="who">' + esc(whoOf(ck, l)) + '</span>' : ''}${l.sent ? 'Mutfağa gitti' : 'Gönderilmedi'}${l.by ? ' · ' + ic('phone', 'xs') + ' ' + esc(l.by.split(' ')[0]) : ''}${modsText(l) ? ' · <span class="mods">' + esc(modsText(l)) + '</span>' : ''}${l.note ? ' · <i>' + esc(l.note) + '</i>' : ''}</div>
         ${UI.selLine === i ? `<div class="ctl"><div class="qty"><button data-a="qty" data-i="${i}" data-d="-1">−</button><span class="num">${l.qty}</span><button data-a="qty" data-i="${i}" data-d="1">+</button></div>
-          <button class="btn btn-tonal btn-sm" data-a="note" data-i="${i}">${ic('note', 'xs')} Not</button>${!l.sent && prod(l.pid) && prod(l.pid).ing && prod(l.pid).ing.length ? `<button class="btn btn-tonal btn-sm" data-a="ingPop" data-i="${i}">${ic('layers', 'xs')} Malzeme</button>` : ''}<span class="spacer"></span>
+          <button class="btn btn-tonal btn-sm" data-a="note" data-i="${i}">${ic('note', 'xs')} Not</button><button class="btn btn-tonal btn-sm" data-a="whoPop" data-i="${i}" title="Bu ürünü bir kişiye yaz">${ic('user', 'xs')} Kişi</button>${!l.sent && prod(l.pid) && prod(l.pid).ing && prod(l.pid).ing.length ? `<button class="btn btn-tonal btn-sm" data-a="ingPop" data-i="${i}">${ic('layers', 'xs')} Malzeme</button>` : ''}<span class="spacer"></span>
           <button class="btn btn-err btn-sm" data-a="delLine" data-i="${i}">${ic('trash', 'xs')} Sil</button></div>` : ''}</div>`).join('') : '<div class="empty" style="margin:10px 8px">Ürün eklemek için soldan dokunun</div>'}</div>
     <div class="t-sum">
       <div class="l"><span>Ara toplam</span><span class="num">${money2(t.gross)}</span></div>
@@ -1007,53 +1086,94 @@ VIEWS.ayarlar = () => {
 };
 
 /* ---------- diyaloglar ---------- */
+/* ödeme modları: tamamı · kişi kişi · eşit böl */
+const partsPaid = ck => (ck.pays || []).filter(p => p.part).length;
+function partAmt(ck, n) { const rest = r2(totals(ck).total - paid(ck)), left = n - partsPaid(ck); return left <= 1 ? rest : r2(rest / left); }
+function payDefault(ck, P) {
+  const rest = r2(totals(ck).total - paid(ck));
+  if (P.mode === 'people') { if (!P.who || dueOf(ck, P.who) <= 0.009) P.who = people(ck).find(p => dueOf(ck, p) > 0.009) || null; P.amt = P.who ? dueOf(ck, P.who) : rest; }
+  else if (P.mode === 'equal') { P.n = Math.max(P.n || 2, partsPaid(ck) + 1, 2); P.amt = partAmt(ck, P.n); }
+  else P.amt = rest;
+  P.tend = '';
+}
 function payDlg() {
   const ck = cur(); if (!ck) return;
-  const t = totals(ck), rest = r2(t.total - paid(ck));
-  UI.pay = UI.pay && UI.pay.ck === ck.id ? UI.pay : { ck: ck.id, m: ck.room ? 'room' : 'card', amt: rest, tend: '', res: ck.resId || null, split: 1 };
-  const P = UI.pay; if (P.amt > rest) P.amt = rest;
+  const t = totals(ck), rest = r2(t.total - paid(ck)), ps = people(ck);
+  if (!UI.pay || UI.pay.ck !== ck.id) { UI.pay = { ck: ck.id, m: ck.room ? 'room' : 'card', tend: '', res: ck.resId || null, mode: ps.length ? 'people' : ck.split ? 'equal' : 'all', n: ck.split || Math.max(2, ck.covers || 2) }; payDefault(ck, UI.pay); }
+  const P = UI.pay; if (P.mode === 'people' && !ps.length) { P.mode = 'all'; payDefault(ck, P); } if (P.amt > rest) P.amt = rest;
   const ih = inHouse();
   const change = P.m === 'cash' && +P.tend > P.amt ? +P.tend - P.amt : 0;
+  const shared = ck.lines.filter(l => !whoOf(ck, l)).reduce((a, l) => a + l.price * l.qty, 0);
+  const pp = partsPaid(ck);
+  const modeHtml = P.mode === 'people' ? (ps.length ? `<div class="ppl">${ps.map((p, i) => { const due = dueOf(ck, p), done = due <= 0.009, pd = paidBy(ck, p), mine = ck.lines.filter(l => whoOf(ck, l) === p);
+      return `<button class="pp${P.who === p && !done ? ' on' : ''}${done ? ' done' : ''}" data-a="payWho" data-i="${i}" ${done ? 'disabled' : ''}><span class="av">${esc(ini(p))}</span><span class="t"><b>${esc(p)}</b><span>${mine.length ? esc(mine.map(l => l.qty + '× ' + l.n).join(', ')) : 'Yalnızca ortak ürünler'}${shared && ps.length > 1 ? ' + ortak payı' : ''}</span></span>
+        <span class="r"><b class="num">${money2(done ? shareOf(ck, p) : due)}</b><span>${done ? 'Ödendi' : pd ? money2(pd) + ' ödendi' : ''}</span></span></button>`; }).join('')}</div>
+      ${shared ? `<p class="muted" style="font-size:12px;margin:8px 0 0">Ortak ürünler (${money2(shared)}) ${ps.length} kişiye eşit bölünür.</p>` : ''}`
+    : `<div class="empty" style="margin-top:10px">Bu adisyonda kişi yok. Adisyondaki <b>Kişilere ayır</b> ile ürünleri isimle yazın.</div>`)
+    : P.mode === 'equal' ? `<div class="between" style="margin-top:12px"><span style="font-weight:550">Kaç kişiye bölünsün?</span><div class="qty"><button data-a="payN" data-d="-1">−</button><span class="num">${P.n}</span><button data-a="payN" data-d="1">+</button></div></div>
+      <div class="between" style="margin-top:8px"><span class="muted">Kişi başı${pp ? ' (kalan)' : ''}</span><b class="num">${money2(partAmt(ck, P.n))}</b></div>
+      <div class="row" style="margin-top:8px;gap:4px">${Array.from({ length: P.n }, (_, i) => `<span class="tag ${i < pp ? 't-ok' : 't-mute'}">${i + 1}. pay${i < pp ? ' ✓' : ''}</span>`).join('')}</div>` : '';
   openDlg(`<div class="dh"><div style="flex:1"><h2>Ödeme · ${ckTitle(ck)}</h2><div class="muted" style="font-size:12.5px">${ck.id} · ${outlet(ck.outlet).n}</div></div><button class="ibtn" data-a="close">${ic('x')}</button></div>
     <div class="paybig"><span class="muted">Kalan tutar</span><b class="num">${money2(rest)}</b></div>
-    ${(ck.pays || []).length ? `<div class="plist">${ck.pays.map(p => `<div class="pitem">${ic(p.m === 'cash' ? 'cash' : p.m === 'card' ? 'card' : 'bed', 's')}<span style="flex:1">${PM[p.m]}${p.room ? ' · Oda ' + p.room + ' · ' + esc(p.guest) : ''}</span><b class="num">${money2(p.amt)}</b></div>`).join('')}</div>` : ''}
+    ${(ck.pays || []).length ? `<div class="plist">${ck.pays.map(p => `<div class="pitem">${ic(p.m === 'cash' ? 'cash' : p.m === 'card' ? 'card' : 'bed', 's')}<span style="flex:1">${p.who ? '<b>' + esc(p.who) + '</b> · ' : p.part ? 'Eşit pay · ' : ''}${PM[p.m]}${p.room ? ' · Oda ' + p.room + ' · ' + esc(p.guest) : ''}</span><b class="num">${money2(p.amt)}</b></div>`).join('')}</div>` : ''}
+    <div class="sec"><div class="st">Nasıl ödenecek?</div><div class="pseg" style="margin-top:0">
+      <button class="${P.mode === 'all' ? 'on' : ''}" data-a="payMode" data-v="all">Tamamı</button>
+      <button class="${P.mode === 'people' ? 'on' : ''}" data-a="payMode" data-v="people">Kişi kişi${ps.length ? ' (' + ps.length + ')' : ''}</button>
+      <button class="${P.mode === 'equal' ? 'on' : ''}" data-a="payMode" data-v="equal">Eşit böl</button></div>${modeHtml}</div>
     <div class="sec"><div class="st">Ödeme yöntemi</div><div class="methods">
       <button class="method${P.m === 'cash' ? ' on' : ''}" data-a="pm" data-m="cash">${ic('cash')} Nakit</button>
       <button class="method${P.m === 'card' ? ' on' : ''}" data-a="pm" data-m="card">${ic('card')} Kredi kartı</button>
       ${S.biz === 'rest' ? '' : `<button class="method${P.m === 'room' ? ' on' : ''}" data-a="pm" data-m="room">${ic('bed')} Odaya yaz</button>`}</div></div>
-    <div class="sec"><div class="between"><div class="st" style="margin:0">Alınacak tutar</div>
-      <div class="row" style="gap:4px"><span class="muted" style="font-size:12px">Eşit böl:</span>${[1, 2, 3, 4].map(n => `<button class="btn btn-tonal btn-sm" style="min-width:32px;padding:0 8px" data-a="split" data-n="${n}">${n === 1 ? 'Tamamı' : '1/' + n}</button>`).join('')}</div></div>
-      <div class="tf" style="margin-top:8px"><label>Tutar (₺)</label><input type="number" min="0" step="0.01" data-in="payAmt" value="${P.amt}"></div>
+    <div class="sec"><div class="st">Alınacak tutar${P.mode === 'people' && P.who ? ' · ' + esc(P.who) : P.mode === 'equal' ? ' · ' + (pp + 1) + '. pay' : ''}</div>
+      <div class="tf"><label>Tutar (₺)</label><input type="number" min="0" step="0.01" data-in="payAmt" value="${P.amt}"></div>
       ${P.m === 'cash' ? `<div class="tf" style="margin-top:8px"><label>Alınan nakit (₺)</label><input type="number" min="0" id="tend" data-in="tend" value="${P.tend}"></div>
         <div class="row" style="margin-top:8px">${[...new Set([Math.ceil(P.amt / 50) * 50, Math.ceil(P.amt / 100) * 100, Math.ceil(P.amt / 500) * 500, Math.ceil(P.amt / 1000) * 1000])].filter(v => v >= P.amt).slice(0, 4).map(v => `<button class="btn btn-tonal btn-sm" data-a="tendQ" data-v="${v}">${money(v)}</button>`).join('')}</div>
         <div class="between" style="margin-top:10px"><span class="muted">Para üstü</span><b class="num" id="chg" style="font-size:18px;${change ? 'color:var(--success)' : ''}">${money2(change)}</b></div>` : ''}
       ${P.m === 'room' ? `<div style="margin-top:12px"><div class="row"><span class="st" style="margin:0;font-size:11.5px;font-weight:600;color:var(--on-surface-v);text-transform:uppercase;letter-spacing:.04em">Konaklayan misafir</span>${ih.live ? '<span class="tag t-ok">PMS</span>' : '<span class="tag t-amb">Demo</span>'}</div>
         <label class="search" style="margin-top:8px">${ic('search', 's')}<input id="gq" placeholder="Oda no veya misafir adı…" autocomplete="off" value="${esc(UI.gq || '')}"></label>
         <div class="guest-list" id="glist">${guestList(ih.list)}</div></div>` : ''}</div>
-    <div class="dfoot"><button class="btn btn-tonal" data-a="close">Vazgeç</button><button class="btn btn-ok btn-lg" data-a="doPay" ${P.amt > 0 && (P.m !== 'room' || P.res) ? '' : 'disabled'}>${ic('check', 's')} ${money2(P.amt)} tahsil et</button></div>`);
+    <div class="dfoot"><button class="btn btn-tonal" data-a="close">Vazgeç</button>${P.mode === 'people' && P.who ? `<button class="btn btn-tonal" data-a="printWho">${ic('print', 's')} ${esc(P.who)} fişi</button>` : ''}<button class="btn btn-ok btn-lg" data-a="doPay" ${P.amt > 0 && (P.m !== 'room' || P.res) ? '' : 'disabled'}>${ic('check', 's')} ${money2(P.amt)} tahsil et</button></div>`);
 }
 function guestList(list) {
   const q = (UI.gq || '').trim().toLocaleLowerCase('tr');
   const f = list.filter(g => !q || String(g.room).includes(q) || g.guest.toLocaleLowerCase('tr').includes(q)).slice(0, 60);
   return f.length ? f.map(g => `<button class="guest${UI.pay.res === g.id ? ' on' : ''}" data-a="pickGuest" data-id="${g.id}"><span class="no num">${g.room}</span><span class="t"><b>${esc(g.guest)}</b><span>${g.board || ''}${g.out ? ' · çıkış ' + new Date(g.out).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : ''}</span></span>${UI.pay.res === g.id ? ic('check', 's') : ''}</button>`).join('') : '<div class="empty">Eşleşen misafir yok</div>';
 }
+const lineRow = l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>${modsText(l) ? `<div class="md">${esc(modsText(l))}</div>` : ''}`;
+function linesByPerson(c) {
+  const ps = people(c); if (!ps.length) return c.lines.map(lineRow).join('');
+  const grp = [...ps, null].map(p => [p, c.lines.filter(l => whoOf(c, l) === p)]).filter(([, ls]) => ls.length);
+  return grp.map(([p, ls]) => `<div class="r2"><b>${p ? esc(p).toLocaleUpperCase('tr') : 'ORTAK'}</b><b>${p ? money2(shareOf(c, p)) : ''}</b></div>${ls.map(lineRow).join('')}`).join('<div style="height:6px"></div>');
+}
+/* tek kişinin fişi: kendi ürünleri + ortak payı */
+function personReceipt(c, who) {
+  const mine = c.lines.filter(l => whoOf(c, l) === who), shared = c.lines.filter(l => !whoOf(c, l)), ps = people(c);
+  return `<div class="receipt"><div class="c"><b>RENSTEK GRAND RESORT</b><br>${outlet(c.outlet).n}</div><hr>
+    <div class="r2"><span>Adisyon</span><span>${c.id}</span></div><div class="r2"><span>${ckTitle(c)}</span><span>${new Date().toLocaleDateString('tr-TR')} ${hm(Date.now())}</span></div>
+    <div class="c big" style="margin-top:6px">${esc(who)}</div><hr>
+    ${mine.map(lineRow).join('') || '<div class="c">Kişiye yazılmış ürün yok</div>'}
+    ${shared.length ? `<hr><div class="r2"><span>Ortak ürünler (${money2(shared.reduce((a, l) => a + l.price * l.qty, 0))})</span><span>1/${ps.length}</span></div>` : ''}<hr>
+    <div class="r2"><b>KİŞİ PAYI</b><b>${money2(shareOf(c, who))}</b></div>${paidBy(c, who) ? `<div class="r2"><span>Ödenen</span><span>${money2(paidBy(c, who))}</span></div>` : ''}
+    <div class="r2"><span>Adisyon toplamı</span><span>${money2(totals(c).total)}</span></div><hr><div class="c">Teşekkür ederiz</div></div>`;
+}
 function receiptHtml(c) {
   const t = totals(c);
   return `<div class="receipt"><div class="c"><b>RENSTEK GRAND RESORT</b><br>${outlet(c.outlet).n}</div><hr>
     <div class="r2"><span>Adisyon</span><span>${c.id}</span></div><div class="r2"><span>${ckTitle(c)}</span><span>${c.covers || 1} kişi</span></div>
     <div class="r2"><span>${new Date(c.closed || Date.now()).toLocaleDateString('tr-TR')} ${hm(c.closed || Date.now())}</span><span>${esc(c.staff)}</span></div><hr>
-    ${c.lines.map(l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>${modsText(l) ? `<div class="md">${esc(modsText(l))}</div>` : ''}`).join('')}<hr>
+    ${linesByPerson(c)}<hr>
     <div class="r2"><span>Ara toplam</span><span>${money2(t.gross)}</span></div>
     ${t.disc ? `<div class="r2"><span>İndirim</span><span>-${money2(t.disc)}</span></div>` : ''}${t.svc ? `<div class="r2"><span>Servis</span><span>${money2(t.svc)}</span></div>` : ''}
     <div class="r2"><b>TOPLAM</b><b>${money2(t.total)}</b></div><div class="r2"><span>KDV dahil</span><span>${money2(t.vat)}</span></div><hr>
-    ${(c.pays || []).map(p => `<div class="r2"><span>${PM[p.m]}${p.room ? ' · Oda ' + p.room : ''}</span><span>${money2(p.amt)}</span></div>`).join('')}
+    ${c.split && !(c.pays || []).length ? `<div class="r2"><span>${c.split} kişiye eşit bölünürse</span><span>${money2(r2(t.total / c.split))}</span></div>` : ''}
+    ${(c.pays || []).map(p => `<div class="r2"><span>${p.who ? esc(p.who) + ' · ' : ''}${PM[p.m]}${p.room ? ' · Oda ' + p.room : ''}</span><span>${money2(p.amt)}</span></div>`).join('')}
     ${c.void ? '<hr><div class="c"><b>*** İPTAL EDİLDİ ***</b></div>' : ''}<hr><div class="c">Teşekkür ederiz</div></div>`;
 }
 /* mutfak / bar fişi: çeşit, çıkarılan malzeme ve not büyük yazılır */
 function kitchenHtml(ck, lines, head = 'MUTFAK') {
   return `<div class="receipt"><div class="c"><b>${head}</b></div><div class="c big">${esc(ckTitle(ck))}</div>
     <div class="r2"><span>${ck.id} · ${outlet(ck.outlet).n}</span><span>${hm(Date.now())}</span></div><div class="r2"><span>${esc(ck.staff)}</span><span>${ck.covers || 1} kişi</span></div><hr>
-    ${lines.map(l => `<div class="kl"><b>${l.qty} × ${esc(l.n)}</b>${l.v && l.v.length ? `<div>» ${esc(l.v.join(', '))}</div>` : ''}${l.rm && l.rm.length ? `<div class="x">✕ ${esc(rmText(l).toLocaleUpperCase('tr'))}</div>` : ''}${l.note ? `<div>Not: ${esc(l.note)}</div>` : ''}</div>`).join('')}<hr>
+    ${lines.map(l => `<div class="kl"><b>${l.qty} × ${esc(l.n)}</b>${l.v && l.v.length ? `<div>» ${esc(l.v.join(', '))}</div>` : ''}${l.rm && l.rm.length ? `<div class="x">✕ ${esc(rmText(l).toLocaleUpperCase('tr'))}</div>` : ''}${l.note ? `<div>Not: ${esc(l.note)}</div>` : ''}${whoOf(ck, l) ? `<div>Kişi: ${esc(whoOf(ck, l))}</div>` : ''}</div>`).join('')}<hr>
     <div class="c">${lines.reduce((a, l) => a + l.qty, 0)} ürün</div></div>`;
 }
 function printReceipt(html) { const p = $('#printArea'); p.innerHTML = html; p.hidden = false; window.print(); p.hidden = true; }
@@ -1173,18 +1293,30 @@ const A = {
   rsPick: t => { const g = inHouse().list.find(x => x.id === t.dataset.id); S.outlet = 'rs'; newCheck({ room: g.room, guest: g.guest, resId: g.id, covers: 1 }); save(); closeDlg(); go('satis'); },
   payDlg: () => { UI.pay = null; UI.gq = ''; payDlg(); },
   pm: t => { UI.pay.m = t.dataset.m; payDlg(); },
-  split: t => { const ck = cur(), rest = r2(totals(ck).total - paid(ck)), n = +t.dataset.n; UI.pay.amt = n === 1 ? rest : r2(Math.min(rest, Math.ceil(totals(ck).total / n * 100) / 100)); payDlg(); },
+  payMode: t => { const ck = cur(); UI.pay.mode = t.dataset.v; payDefault(ck, UI.pay); payDlg(); },
+  payWho: t => { const ck = cur(), p = people(ck)[+t.dataset.i]; if (!p) return; UI.pay.who = p; UI.pay.amt = dueOf(ck, p); UI.pay.tend = ''; payDlg(); },
+  payN: t => { const ck = cur(), P = UI.pay; P.n = Math.min(30, Math.max(2, partsPaid(ck) + 1, P.n + +t.dataset.d)); P.amt = partAmt(ck, P.n); P.tend = ''; payDlg(); },
+  printWho: () => { const ck = cur(); if (ck && UI.pay.who) printReceipt(personReceipt(ck, UI.pay.who)); },
+  actWho: t => { const ck = cur(), p = people(ck)[+t.dataset.i]; UI.who = p ? { ck: ck.id, n: p } : null; render(); },
+  peoplePop: () => { pop(peoplePopHtml(cur())); setTimeout(() => $('#pName') && $('#pName').focus(), 50); },
+  pAdd: () => { const ck = cur(), n = addPerson(ck, $('#pName').value); if (!n) { toast('Bu isim zaten var'); return; } UI.who = { ck: ck.id, n }; save(); render(); pop(peoplePopHtml(ck)); $('#pName').focus(); },
+  pCovers: () => { const ck = cur(); for (let i = 0; i < ck.covers; i++) addPerson(ck, ''); save(); render(); pop(peoplePopHtml(ck)); },
+  pDel: t => { const ck = cur(), p = people(ck)[+t.dataset.i]; if (!p) return; if (paidBy(ck, p) && !confirm(p + ' ödeme yaptı. Yine de kaldırılsın mı?')) return; delPerson(ck, p); save(); render(); pop(peoplePopHtml(ck)); },
+  whoPop: t => { UI.wp = { i: +t.dataset.i, one: false }; pop(whoPopHtml(cur(), UI.wp.i, false)); },
+  whoOne: t => { UI.wp.one = t.dataset.v === '1'; pop(whoPopHtml(cur(), UI.wp.i, UI.wp.one)); },
+  whoSet: t => { const ck = cur(), p = people(ck)[+t.dataset.i] || null; assignLine(ck, UI.wp.i, p, UI.wp.one); closePop(); save(); render(); },
+  whoNew: () => { const ck = cur(), n = addPerson(ck, $('#pName').value); if (!n) { toast('Bu isim zaten var'); return; } assignLine(ck, UI.wp.i, n, UI.wp.one); UI.who = { ck: ck.id, n }; closePop(); save(); render(); },
   tendQ: t => { UI.pay.tend = t.dataset.v; payDlg(); },
   pickGuest: t => { UI.pay.res = t.dataset.id; payDlg(); },
   doPay: () => {
     const ck = cur(), P = UI.pay, rest = r2(totals(ck).total - paid(ck)), amt = r2(Math.min(P.amt, rest)); if (!(amt > 0)) return;
     if (P.m === 'cash' && P.tend && +P.tend < amt) { toast('Alınan nakit tutardan az'); return; }
-    const pay = { m: P.m, amt };
+    const pay = { m: P.m, amt }; if (P.mode === 'people' && P.who) pay.who = P.who; if (P.mode === 'equal') { pay.part = true; ck.split = P.n; }
     if (P.m === 'room') { const ih = inHouse(), g = ih.list.find(x => x.id === P.res); if (!g) return; Object.assign(pay, { room: g.room, guest: g.guest, resId: g.id });
       if (ih.live) { if (!chargeRoom(g.id, amt, ck)) { toast('PMS kaydı güncellenemedi'); return; } } else pay.demo = true; }
     (ck.pays = ck.pays || []).push(pay);
     const left = r2(totals(ck).total - paid(ck));
-    if (left > 0.009) { UI.pay = { ck: ck.id, m: P.m, amt: left, tend: '', res: P.res }; save(); render(); payDlg(); toast(`${money2(amt)} alındı · kalan ${money2(left)}`); return; }
+    if (left > 0.009) { UI.pay = { ck: ck.id, m: P.m, tend: '', res: P.res, mode: P.mode, who: P.who, n: P.n }; payDefault(ck, UI.pay); save(); render(); payDlg(); toast(`${pay.who ? pay.who + ': ' : ''}${money2(amt)} alındı · kalan ${money2(left)}`); return; }
     ck.closed = Date.now(); ck.lines.forEach(l => l.sent = true); delete S.open[keyOf(ck)]; S.checks.push(ck); UI.cur = null; UI.selLine = null; UI.pay = null; save();
     const chg = P.m === 'cash' && +P.tend > amt ? +P.tend - amt : 0;
     openDlg(`<div style="text-align:center;padding:6px 0 0"><div style="width:44px;height:44px;border-radius:50%;background:var(--success-container);color:var(--success);display:grid;place-items:center;margin:0 auto 12px">${ic('check')}</div>
@@ -1249,6 +1381,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#scrim').classList.contains('open')) closeDlg();
+  if (e.key === 'Enter' && e.target.id === 'pName') { e.preventDefault(); const b = document.querySelector('[data-a="pAdd"],[data-a="whoNew"]'); if (b) b.click(); }
   if (e.key === '/' && UI.page === 'satis' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#pq').focus(); }
 });
 addEventListener('hashchange', () => { const p = location.hash.slice(1); if (p !== UI.page && PAGES.some(x => x.id === p)) go(p); });

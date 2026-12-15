@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## [1.2.0] – 2026-12-15
+
+### Eklenenler
+- **Kişilere yazma:** adisyondaki **Kişilere ayır** ile isim eklenir (ya da kişi sayısı kadar "Kişi 1, Kişi 2…" oluşturulur). Seçili kişiye dokununca yeni ürünler o kişiye yazılır; var olan bir ürün **Kişi** düğmesiyle başka kişiye aktarılır, birden fazla adetli üründe yalnızca 1 adedi ayrılabilir. Kişiye yazılmayan ürünler ortaktır
+- **Kişi kişi ödeme:** ödeme penceresinde **Kişi kişi** seçilince her kişinin payı (kendi ürünleri + ortak ürünlerin eşit payı, indirim ve servis dahil) listelenir; kişi seçilip tahsil edilir, ödeyenler işaretlenir, son kişi kuruş farkını öder. Her kişiye ayrı **kişi fişi** basılabilir
+- **Eşit böl:** hesap istenen sayıda kişiye eşit bölünür; kaçıncı payın ödendiği görünür, son pay kalanın tamamıdır
+- Ara hesap ve fişte ürünler kişilere göre gruplanır; mutfak fişinde ürünün kime ait olduğu yazar
+
 ## [1.1.0] – 2026-12-15
 
 ### Eklenenler
