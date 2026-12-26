@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü
 
+## [0.14.1] – 2026-12-26
+
+### Düzeltmeler
+- Masaüstü uygulamasında sağ tıklayınca tarayıcı (Microsoft Edge) menüsü açılmıyor. Yazı alanlarında kes, kopyala, yapıştır için kalır
+
 ## [0.14.0] – 2026-12-26
 
 ### Eklenenler

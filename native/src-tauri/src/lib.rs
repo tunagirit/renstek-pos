@@ -300,6 +300,9 @@ async fn update_install(app: AppHandle, url: String) -> Result<String, String> {
     { let _ = (app, url); Err("Bu cihazda otomatik kurulum yok; dosyayı sunucunun ana sayfasından indirin".into()) }
 }
 
+/// Tarayıcının (Windows'ta Edge) sağ tık menüsünü kapatır; yazı alanında kes/kopyala/yapıştır için kalır.
+const NO_MENU: &str = "addEventListener('contextmenu', e => { if (!(e.target instanceof Element && e.target.closest('input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable]'))) e.preventDefault(); });";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -312,6 +315,7 @@ pub fn run() {
                 "window.RENSTEK_SHELL = Object.freeze({{ url: {:?}, app: {:?}, version: {:?}, platform: {:?}, managed: {:?}, settings() {{ location.href = {:?}; }}, update() {{ location.href = {:?}; }} }});",
                 format!("{shell}#ayarlar"), APP, version(app.handle()), platform(), managed(), format!("{shell}#ayarlar"), format!("{shell}#guncelle")
             );
+            let init = if cfg!(desktop) { init + NO_MENU } else { init };
             let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into())).initialization_script(&init);
             #[cfg(desktop)]
             let w = w.title(app.package_info().name.clone()).inner_size(1360.0, 860.0).min_inner_size(900.0, 600.0).maximized(true).center();
