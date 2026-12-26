@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-pos/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v0.13.2-455a64?style=for-the-badge" alt="v0.13.2">
+  <img src="https://img.shields.io/badge/version-v0.14.0-455a64?style=for-the-badge" alt="v0.14.0">
 </p>
 
 <p align="center">

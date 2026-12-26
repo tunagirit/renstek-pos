@@ -140,8 +140,8 @@
   var last = 0, check = function () {
     if (!/^https?:$/.test(location.protocol) || document.hidden || Date.now() - last < 60000) return;
     last = Date.now();
-    // 1) masaüstü/Android uygulamasının yeni kurulumu (uygulamanın kendisi güncellenir)
-    var native = shell && shell.update && /^(android|windows|macos|linux|linux-deb)$/.test(shell.platform)
+    // 1) masaüstü/Android uygulamasının yeni kurulumu (uygulamanın kendisi güncellenir; Renstek Launcher kurduysa o günceller)
+    var native = shell && shell.update && !shell.managed && /^(android|windows|macos|linux|linux-deb)$/.test(shell.platform)
       ? json('/api/apps').then(function (list) {
           var best = null;
           (list || []).forEach(function (x) { if (x.app === APP && x.platform === shell.platform && newer(x.version, best ? best.version : shell.version)) best = x; });

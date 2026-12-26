@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü
 
+## [0.14.0] – 2026-12-26
+
+### Eklenenler
+- **Renstek Launcher ile çalışma (Windows):** uygulama Launcher ile kurulduysa güncellemeyi Launcher yapar, uygulama içi "Güncelle" bildirimi çıkmaz. Launcher kaldırılırsa bildirim geri gelir. Doğrudan kurulan uygulamada değişiklik yok
+- Launcher ile kurulan uygulama sunucu adresini ilk açılışta Launcher'dan alır
+
 ## [0.13.2] – 2026-12-26
 
 ### Değişenler

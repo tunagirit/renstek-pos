@@ -118,10 +118,26 @@ fn platform() -> &'static str {
 
 fn version(app: &AppHandle) -> String { app.package_info().version.to_string() }
 
+/// Renstek Launcher'ın ayar dosyası (%APPDATA%\Renstek\launcher.json); launcher bu bilgisayarda yoksa None.
+/// Dosya kalmış ama launcher kaldırılmışsa da None döner: uygulama güncellemesiz kalmaz.
+fn launcher() -> Option<serde_json::Value> {
+    if !cfg!(windows) { return None; }
+    let f = std::path::PathBuf::from(std::env::var_os("APPDATA")?).join("Renstek").join("launcher.json");
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(f).ok()?).ok()?;
+    std::path::Path::new(v.get("exe")?.as_str()?).is_file().then_some(v)
+}
+/// Bu uygulamayı launcher mı kurdu? Öyleyse güncellemeyi launcher yapar, uygulama içi güncelleme kapanır.
+fn managed_by(v: Option<&serde_json::Value>) -> bool {
+    let short = APP.strip_prefix("renstek-").unwrap_or(APP);
+    v.and_then(|v| v.get("apps")?.as_array()).is_some_and(|a| a.iter().any(|x| x == short))
+}
+fn managed() -> bool { managed_by(launcher().as_ref()) }
+
 /// Uygulama bilgisi (bağlantı ekranı için).
 #[tauri::command]
 fn info(app: AppHandle) -> serde_json::Value {
-    serde_json::json!({ "app": APP, "version": version(&app), "port": DEFAULT_PORT, "platform": platform() })
+    serde_json::json!({ "app": APP, "version": version(&app), "port": DEFAULT_PORT, "platform": platform(), "managed": managed(),
+        "server": launcher().and_then(|v| v.get("server")?.as_str().map(str::to_string)) })
 }
 
 /// "1.10.2" > "1.9.0"; numaralar 0.1.0'dan yeniden başladığı için 0.x.y, eski 1.x.y'den yenidir
@@ -136,6 +152,7 @@ struct Update { current: String, version: String, url: String, size: u64 }
 /// Sunucudaki indirilebilir sürümlere bakar; bu uygulamanın daha yeni bir sürümü varsa döndürür.
 #[tauri::command]
 async fn update_check(app: AppHandle, server: String) -> Result<Option<Update>, String> {
+    if managed() { return Ok(None); }
     let sa = parse_addr(&server).await?;
     let body = get(sa, "/api/apps", Duration::from_millis(4000)).await
         .ok_or_else(|| "Sunucudan sürüm bilgisi alınamadı (sunucu güncel mi?)".to_string())?;
@@ -292,8 +309,8 @@ pub fn run() {
             let shell = if cfg!(any(windows, target_os = "android")) { "http://tauri.localhost/" } else { "tauri://localhost/" };
             // Sunucudan açılan sayfalar "Sunucu ayarları"na dönebilsin diye her sayfaya eklenir
             let init = format!(
-                "window.RENSTEK_SHELL = Object.freeze({{ url: {:?}, app: {:?}, version: {:?}, platform: {:?}, settings() {{ location.href = {:?}; }}, update() {{ location.href = {:?}; }} }});",
-                format!("{shell}#ayarlar"), APP, version(app.handle()), platform(), format!("{shell}#ayarlar"), format!("{shell}#guncelle")
+                "window.RENSTEK_SHELL = Object.freeze({{ url: {:?}, app: {:?}, version: {:?}, platform: {:?}, managed: {:?}, settings() {{ location.href = {:?}; }}, update() {{ location.href = {:?}; }} }});",
+                format!("{shell}#ayarlar"), APP, version(app.handle()), platform(), managed(), format!("{shell}#ayarlar"), format!("{shell}#guncelle")
             );
             let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into())).initialization_script(&init);
             #[cfg(desktop)]
@@ -308,6 +325,14 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn launcher_manages_only_listed_apps() {
+        let short = APP.strip_prefix("renstek-").unwrap();
+        assert!(managed_by(Some(&serde_json::json!({ "apps": ["announce", short] }))));
+        assert!(!managed_by(Some(&serde_json::json!({ "apps": ["announce"] }))));
+        assert!(!managed_by(Some(&serde_json::json!({}))) && !managed_by(None));
+    }
     #[tokio::test]
     async fn parses() {
         assert!(newer("1.10.0", "1.9.9") && newer("2.0", "1.99.1") && !newer("1.3.0", "1.3.0") && !newer("1.2.9", "1.3.0"));

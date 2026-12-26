@@ -98,16 +98,16 @@ button:disabled{opacity:.55;cursor:default}
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let APP = 'renstek-pos';
   const show = id => { ['connecting', 'down', 'form', 'upd'].forEach(x => $(x).hidden = x !== id); $('uChk').hidden = id !== 'form'; };
-  let VER = '', PLATFORM = '';
+  let VER = '', PLATFORM = '', MANAGED = '';
   const msg = (t, cls) => { const m = $('msg'); m.className = 'msg' + (t ? ' ' + cls : ''); m.innerHTML = t || ''; };
   const hostOf = u => u.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const open = url => { localStorage.setItem(KEY, url); location.href = url + '/' + APP + '/'; };
 
   // Kayıtlı sunucuya otomatik bağlanırken kısa bir süre "Adresi değiştir" şansı tanınır
-  let cancelled = false;
+  let cancelled = false, trying = '';
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function tryOpen(url) {
-    cancelled = false; show('connecting'); $('cUrl').textContent = hostOf(url);
+    cancelled = false; trying = url; show('connecting'); $('cUrl').textContent = hostOf(url);
     let f;
     try { [f] = await Promise.all([invoke('check', { addr: url }), wait(900)]); }
     catch (e) { if (!cancelled) { show('down'); $('dUrl').textContent = hostOf(url); } return; }
@@ -186,21 +186,23 @@ button:disabled{opacity:.55;cursor:default}
   function form() {
     show('form'); const saved = localStorage.getItem(KEY);
     if (saved && !$('addr').value) $('addr').value = hostOf(saved);
-    msg(''); $('uChkT').textContent = VER ? 'Uygulama v' + VER : ''; setTimeout(() => $('addr').focus(), 50);
+    msg(''); $('uChkT').textContent = MANAGED || (VER ? 'Uygulama v' + VER : ''); setTimeout(() => $('addr').focus(), 50);
   }
 
   $('connect').onclick = connect; $('scan').onclick = scan;
   $('addr').addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
-  $('retry').onclick = () => tryOpen(localStorage.getItem(KEY));
+  $('retry').onclick = () => tryOpen(trying);
   $('change').onclick = form;
   $('cancel').onclick = () => { cancelled = true; form(); };
   $('uChkB').onclick = () => checkUpdates(false);
-  invoke('info').then(i => { APP = i.app; VER = i.version; PLATFORM = i.platform; $('foot').textContent = 'Renstek POS v' + i.version; if (!$('uChk').hidden && !$('uChkT').textContent) $('uChkT').textContent = 'Uygulama v' + VER; }).catch(() => {});
+  invoke('info').then(i => { APP = i.app; VER = i.version; PLATFORM = i.platform; if (i.managed) { $('uChkB').remove(); $('uChkT').textContent = MANAGED = 'v' + VER + ' · güncellemeleri Renstek Launcher yapar'; } $('foot').textContent = 'Renstek POS v' + i.version; if (!$('uChk').hidden && !$('uChkT').textContent) $('uChkT').textContent = 'Uygulama v' + VER; }).catch(() => {});
 
   // #ayarlar: uygulamanın içinden "Sunucu ayarları" ile gelindi → formu göster
   // #guncelle: uygulamanın içindeki "Yeni sürüm" bildiriminden gelindi → hemen denetle
   const saved = localStorage.getItem(KEY);
-  if (location.hash === '#guncelle' && saved) { form(); checkUpdates(true); }
+  // Renstek Launcher ile kurulduysa: ilk açılışta sunucu adresi launcher'dan alınır, güncellemeyi launcher yapar
+  if (!saved && location.hash !== '#ayarlar') invoke('info').then(i => i.server ? tryOpen(i.server) : form()).catch(form);
+  else if (location.hash === '#guncelle' && saved) { form(); checkUpdates(true); }
   else if (location.hash === '#ayarlar' || !saved) form();
   else tryOpen(saved);
 })();
